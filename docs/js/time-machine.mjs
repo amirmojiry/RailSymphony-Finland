@@ -14,14 +14,18 @@ function midnight(date){
   while(lo<hi){const mid=Math.floor((lo+hi)/2);if(localDate(new Date(mid*60_000))<date)lo=mid+1;else hi=mid;}
   return lo*60_000;
 }
+export function shiftDate(date,days){
+  if(!validDate(date)||!Number.isInteger(days))throw new Error('Invalid calendar date shift.');
+  return new Date(Date.parse(date+'T00:00:00Z')+days*DAY).toISOString().slice(0,10);
+}
 export function dayWindow(date){
   if(!validDate(date))throw new Error('Choose a valid Finnish calendar date (2000–2099).');
-  const next=new Date(Date.parse(date+'T00:00:00Z')+DAY).toISOString().slice(0,10);
+  const next=shiftDate(date,1);
   return {start:midnight(date),end:midnight(next)};
 }
 const clockFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:HELSINKI,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'shortOffset',hourCycle:'h23'});
 export const replayTime=ms=>clockFormatter.format(ms);
-export function spanSpeed(start,end){return Math.max(1,(end-start)/60_000);}
+export function spanSpeed(start,end){return end>start?(end-start)/60_000:1;}
 export function advanceClock(cursor,elapsed,rate,end){return Math.min(end,cursor+Math.max(0,elapsed)*rate);}
 const compare=(a,b)=>a.ms-b.ms||a.lon-b.lon||a.lat-b.lat||a.speed-b.speed;
 export function dayCollector(date,seconds=60,synthetic=false){

@@ -1,6 +1,6 @@
 import {API,POLL_MS,FRESH_MS,MAX_AGE_MS,normalize,latest,classify,summarize,historyPath,historyRows,atTime,retryDelay,demoRows,localDate,formatTime} from './core.mjs';
 import {createSceneMap} from './scene-map.mjs';
-import {dayWindow,validDate,rowsAt,demoDay,replayTime,spanSpeed,advanceClock} from './time-machine.mjs';
+import {shiftDate,validDate,rowsAt,demoDay,replayTime,spanSpeed,advanceClock} from './time-machine.mjs';
 import {createAudio} from './audio.mjs';
 import {shouldPollLive,shouldPauseReplay} from './playback-policy.mjs';
 import {METADATA_URL,STATIONS_URL,METADATA_INTERVAL,METADATA_MAX_AGE,normalizeMetadata,normalizeStations,metadataAt,enrichRows,latestActual,trainLabel,stationLabel,GROUP_LABELS} from './metadata.mjs';
@@ -12,8 +12,9 @@ const map=createSceneMap(selectTrain);
 const historical=()=>mode==='replay'||mode==='national';
 function range(){return mode==='national'&&day?{start:day.start,end:day.end-1}:mode==='replay'&&history.length?{start:history[0].ms,end:history.at(-1).ms}:null;}
 function snapshot(time){if(mode==='national')return rowsAt(day,time);const r=atTime(history,time);return r&&time-r.ms<=MAX_AGE_MS?[r]:[];}
-function rateFor(r){const value=$('rate').value;return value==='span60'?spanSpeed(r.start,r.end):Number(value);}
-function simulatedTime(ahead=0){const r=range();return playing&&r?advanceClock(cursor,Math.max(0,performance.now()-playWall)+ahead,playbackRate,r.end):cursor;}
+function rateFor(r){const value=$('rate').value;return value==='span60'?spanSpeed(r.start,r.end):[10,60,240,720].includes(Number(value))?Number(value):60;}
+function simulatedTime(ahead=0,wall=performance.now()){const r=range();return playing&&r?advanceClock(cursor,Math.max(0,wall-playWall)+ahead,playbackRate,r.end):cursor;}
+function commitClock(){const wall=performance.now();cursor=simulatedTime(0,wall);playWall=wall;}
 function infoFor(id){return mode==='live'?metadataAt(metadata,metadataUpdated,Date.now(),id):mode==='national'?nationalTypes.get(id)??null:null;}
 function richRows(input,wall){if(mode==='national')return input.map(r=>{const m=nationalTypes.get(r.id);return m&&!m.cancelled?{...r,group:m.group}:r;});return mode==='live'?enrichRows(input,metadata,metadataUpdated,wall):input;}
 $('show-tracks').addEventListener('change',()=>map.setTracks($('show-tracks').checked));
@@ -101,7 +102,7 @@ $('search').addEventListener('input',()=>render(true));$('filter').addEventListe
 function cancelFetch(){request?.abort();request=null;}
 async function getJson(url, signal){
   const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.5'},credentials:'omit',signal});
-  if(!response.ok){const e=new Error('HTTP '+response.status);e.retryAfter=response.headers.get('Retry-After');throw e;}
+  if(!response.ok){const e=new Error('HTTP '+response.status);e.status=response.status;e.retryAfter=response.headers.get('Retry-After');throw e;}
   return response.json();
 }
 async function get(url,signal){
@@ -167,7 +168,7 @@ function cancelArchive(){
 }
 function cancelNationalTypes(){nationalTypesRequest?.abort();nationalTypesRequest=null;nationalTypes=new Map();}
 function resetNational(){
-  stopPlayback();stopSound();cancelArchive();cancelNationalTypes();day=null;rows=[];selected=null;lastListKey='';
+  stopPlayback();stopSound();cancelArchive();cancelNationalTypes();day=null;rows=[];cursor=0;selected=null;lastListKey='';$('category-filter').value='all';$('search').value='';$('filter').value='all';
   $('playback').hidden=true;$('national-summary').hidden=true;$('national-type-status').textContent='';map.track([]);map.reset();render(true);
 }
 function showDay(value){
@@ -204,6 +205,7 @@ $('national-form').addEventListener('submit',e=>{
       else if(data.kind==='done'){cancelArchive();showDay(data.day);}
     };
     worker.onerror=()=>fail('Archive worker could not run. Try a current browser.');
+    worker.onmessageerror=()=>fail('Could not receive the parsed archive. Try a smaller input or 120-second sampling.');
     worker.postMessage({files,date,seconds});
   }catch(e){cancelArchive();$('national-progress').textContent='Could not start import: '+e.message;status('Time Machine · import failed','error');}
 });
@@ -213,7 +215,7 @@ $('national-types').addEventListener('click',async()=>{
   const source=day,dates=source.stats.departures;
   if(dates.length>3){$('national-type-status').textContent='Too many departure dates for a bounded metadata lookup.';return;}
   const controller=new AbortController();nationalTypesRequest=controller;$('national-types').disabled=true;
-  const timeout=setTimeout(()=>controller.abort(),25_000);let succeeded=0;
+  const timeout=setTimeout(()=>controller.abort(),25_000);let succeeded=0;const matched=new Map();
   const allowed=new Set(source.series.map(s=>s[0].id));
   $('national-type-status').textContent='Loading historical timetable metadata…';
   try{
@@ -221,11 +223,11 @@ $('national-types').addEventListener('click',async()=>{
       try{
         const data=normalizeMetadata(await getJson('https://rata.digitraffic.fi/api/v1/trains/'+date,controller.signal));
         if(nationalTypesRequest!==controller||day!==source)return;
-        for(const [id,m] of data)if(allowed.has(id))nationalTypes.set(id,m);
+        for(const [id,m] of data)if(allowed.has(id))matched.set(id,m);
         succeeded++;
-      }catch{if(controller.signal.aborted)break;}
+      }catch(e){if(controller.signal.aborted||e.status===429||e.retryAfter)break;}
     }
-    if(nationalTypesRequest===controller&&day===source){$('national-type-status').textContent='Matched '+nationalTypes.size+' identities; '+succeeded+'/'+dates.length+' departure dates retrieved. Unmatched types stay unknown.';render(true);audio.reset();}
+    if(nationalTypesRequest===controller&&day===source){nationalTypes=matched;$('national-type-status').textContent='Matched '+nationalTypes.size+' identities; '+succeeded+'/'+dates.length+' departure dates retrieved. Unmatched types stay unknown.';render(true);audio.reset();}
   }finally{clearTimeout(timeout);if(nationalTypesRequest===controller){nationalTypesRequest=null;}}
 });
 function switchMode(next){
@@ -241,7 +243,7 @@ function switchMode(next){
 }
 for(const m of ['live','replay','national','demo'])$(m).addEventListener('click',()=>{if(mode!==m)switchMode(m);});
 $('date').value=localDate();$('date').max=localDate();
-$('national-date').max=localDate();$('national-date').value=localDate(new Date(dayWindow(localDate()).start-2*86_400_000));
+$('national-date').max=localDate();$('national-date').value=shiftDate(localDate(),-3);
 $('history-form').addEventListener('submit',async e=>{
   e.preventDefault();if(mode!=='replay'||request)return;
   const date=$('date').value,train=Number($('number').value);let url;
@@ -259,24 +261,24 @@ $('history-form').addEventListener('submit',async e=>{
   finally{clearTimeout(timeout);if(request===controller)request=null;}
 });
 $('play').addEventListener('click',()=>{
-  const r=range();if(!r)return;if(playing){cursor=simulatedTime();stopPlayback();replayFrame();return;}
+  const r=range();if(!r)return;if(playing){commitClock();stopPlayback();replayFrame();return;}
   if(cursor>=r.end)cursor=r.start;
   playing=true;playbackRate=rateFor(r);playWall=performance.now();$('play').textContent='Pause';$('play').setAttribute('aria-pressed','true');audio.reset();replayFrame();
-  playTimer=setInterval(()=>{cursor=simulatedTime();playWall=performance.now();replayFrame();if(cursor>=r.end)stopPlayback();},200);
+  playTimer=setInterval(()=>{commitClock();replayFrame();if(cursor>=r.end)stopPlayback();},200);
 });
 $('seek').addEventListener('input',()=>{const r=range();if(!r)return;cursor=r.start+(r.end-r.start)*Number($('seek').value)/Number($('seek').max);playWall=performance.now();replayFrame();audio.reset();});
-$('rate').addEventListener('change',()=>{const r=range();if(r){cursor=simulatedTime();playWall=performance.now();playbackRate=rateFor(r);replayFrame();}audio.reset();});
+$('rate').addEventListener('change',()=>{const r=range();if(r){commitClock();playbackRate=rateFor(r);replayFrame();}audio.reset();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     if(mode==='live'&&!canPoll())pauseLive();
-    if(shouldPauseReplay(true,audio.enabled))stopPlayback();
+    if(shouldPauseReplay(true,audio.enabled)){if(historical()&&range())commitClock();stopPlayback();}
     return;
   }
   if(mode==='live'){schedule();void refreshStations();}
-  if(historical()&&range()){cursor=simulatedTime();playWall=performance.now();replayFrame();if(cursor>=range().end)stopPlayback();}else render(true);
+  if(historical()&&range()){commitClock();replayFrame();if(cursor>=range().end)stopPlayback();}else render(true);
   if(audio.enabled)void resumeSound();
 });
-window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();cancelMetadata();cancelArchive();nationalTypesRequest?.abort();nationalTypesRequest=null;stopPlayback();stopSound();ready=false;});
+window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();cancelMetadata();if(archiveWorker){cancelArchive();$('national-progress').textContent='Import cancelled when leaving the page.';}if(nationalTypesRequest){nationalTypesRequest.abort();nationalTypesRequest=null;$('national-types').disabled=false;$('national-type-status').textContent='Metadata lookup interrupted; retry if needed.';}stopPlayback();stopSound();ready=false;});
 window.addEventListener('pageshow',e=>{if(e.persisted&&mode==='live')schedule();});
 setInterval(()=>{if(document.hidden)return;if(mode==='demo')rows=demoRows(Date.now());if(!historical())render();},5000);
 const params=new URLSearchParams(location.search);

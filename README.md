@@ -17,7 +17,7 @@ Switch between the lightweight 2D atlas and a real perspective WebGL 3D scene, w
 
 ## Run locally
 
-Requires Node.js 20+ for tests and Python 3 for the optional local static server.
+Requires Node.js 24+ for tests and Python 3 for the optional local static server.
 
 ```sh
 python3 -m http.server 8000 --directory docs

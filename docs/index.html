@@ -36,7 +36,7 @@
       <div id="national-panel" hidden>
         <p class="eyebrow">TIME MACHINE / A DAY ON THE RAILS</p>
         <h2>Replay a whole Finnish calendar day</h2>
-        <p>Download daily GPS ZIPs from <a href="https://rata.digitraffic.fi/api/v1/train-locations/dumps/list.html" target="_blank" rel="noopener noreferrer">the official Digitraffic archive</a>, then choose them below. Files stay on this device. Archives are generally two days behind; include neighboring departure days if needed.</p>
+        <p>Download daily GPS ZIPs from <a href="https://rata.digitraffic.fi/api/v1/train-locations/dumps/list.html" target="_blank" rel="noopener noreferrer">the official Digitraffic archive</a>, then choose them below. Files stay on this device. Archives are generally two days behind; the default is three days ago to allow for publication time. Include neighboring departure days if needed.</p>
         <form id="national-form">
           <label>Replay date (Finland)<input id="national-date" type="date" required></label>
           <label>GPS archives (ZIP, JSON, GZIP)<input id="national-files" type="file" accept=".zip,.json,.gz" multiple required></label>
@@ -56,7 +56,7 @@
       <div class="playback" id="playback" hidden>
         <button id="play" aria-pressed="false">Play</button>
         <label>Speed <select id="rate"><option value="10">10×</option><option value="60" selected>60×</option><option value="240">240×</option><option value="720">720×</option><option value="span60">Full span in 60 s</option></select></label>
-        <label class="scrub">Journey time <input id="seek" type="range" min="0" max="10000" value="0"></label>
+        <label class="scrub">Replay time <input id="seek" type="range" min="0" max="10000" value="0"></label>
         <output id="replay-time">—</output>
       </div>
       <p class="subtle">Historical replay uses the most recent observed sample at or before the replay time. Imported days may be incomplete and downsampled; synthetic days are explicitly fictional. No GPS positions are invented between imported observations.</p>

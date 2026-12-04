@@ -48,10 +48,8 @@ frame.addEventListener('load',async()=>{
   $('scene-cinema').click();check($('workspace').classList.contains('cinema'),'cinema layout');
   $('view-2d').click();check(!$('map').hidden&&$('scene-stage').hidden,'return to 2D');
   $('view-3d').click();check(!$('scene-stage').hidden,'return to 3D');
-  canvas.dispatchEvent(new frame.contentWindow.Event('webglcontextlost',{cancelable:true}));
-  check(!$('map').hidden&&$('view-3d').disabled,'context loss fallback');
-  check(d.querySelectorAll('#markers .marker').length===9,'2D fallback retains observations');
   check(requests===0,'3D smoke stays offline');
+  $('view-2d').click();
   $('national').click();check(!$('national-panel').hidden&&$('history-form').hidden,'Time Machine controls');
   $('national-date').value='2026-12-01';$('national-demo').click();
   check($('status').textContent.includes('synthetic day')&&!$('playback').hidden,'synthetic day');
@@ -59,11 +57,18 @@ frame.addEventListener('load',async()=>{
   check(Number($('count').textContent)>1,'national seek shows multiple trains');
   $('play').click();check($('play').getAttribute('aria-pressed')==='true','national play');
   $('play').click();check($('play').getAttribute('aria-pressed')==='false','national pause');
+  $('view-3d').click();check(!$('scene-stage').hidden&&Number(canvas.dataset.trains)>1,'national 3D snapshot');
+  const modelCount=Number(canvas.dataset.trains);
+  canvas.dispatchEvent(new frame.contentWindow.Event('webglcontextlost',{cancelable:true}));
+  check(!$('map').hidden&&$('view-3d').disabled,'context loss fallback');
+  check(d.querySelectorAll('#markers .marker').length===modelCount,'2D fallback retains national observations');
+  result.textContent='PENDING: archive worker';
   const win=frame.contentWindow,dt=new win.DataTransfer();
   dt.items.add(new win.File([JSON.stringify([{departureDate:'2026-12-01',trainNumber:42,timestamp:'2026-11-30T22:00:00Z',location:{coordinates:[24,63]},speed:100}])],'gps.json'));
   $('national-files').files=dt.files;
   const imported=new Promise((resolve,reject)=>{
-    const observer=new win.MutationObserver(()=>{const text=$('national-progress').textContent;if(text.includes('Archive imported')){observer.disconnect();resolve();}else if($('status').textContent.includes('import failed')){observer.disconnect();reject(Error(text));}});
+    let timer;const observer=new win.MutationObserver(()=>{const text=$('national-progress').textContent;if(text.includes('Archive imported')){clearTimeout(timer);observer.disconnect();resolve();}else if($('status').textContent.includes('import failed')){clearTimeout(timer);observer.disconnect();reject(Error(text));}});
+    timer=setTimeout(()=>{observer.disconnect();reject(Error('worker timeout: '+$('national-progress').textContent));},10_000);
     observer.observe($('national-progress'),{childList:true,subtree:true,characterData:true});
   });
   $('national-form').requestSubmit();

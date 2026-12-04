@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {dayWindow,validDate,dayCollector,rowsAt,demoDay,spanSpeed,advanceClock} from '../docs/js/time-machine.mjs';
+import {dayWindow,shiftDate,validDate,dayCollector,rowsAt,demoDay,spanSpeed,advanceClock} from '../docs/js/time-machine.mjs';
 const date='2026-12-01',w=dayWindow(date);
 const row=(ms,over={})=>({departureDate:date,trainNumber:42,timestamp:new Date(ms).toISOString(),location:{coordinates:[24,63]},speed:100,...over});
 test('Finnish midnight and DST day lengths',()=>{
@@ -37,4 +37,10 @@ test('whole-day synthetic data is deterministic and separately identified',()=>{
  assert.ok(rowsAt(a,w.start+12*3_600_000).length>1);
  assert.equal(spanSpeed(w.start,w.end),1440);
  assert.equal(advanceClock(w.start,60_000,1440,w.end),w.end);
+});
+
+test('calendar shift does not depend on DST and short span is still 60 seconds',()=>{
+ assert.equal(shiftDate('2026-03-30',-2),'2026-03-28');
+ assert.equal(shiftDate('2026-10-26',-2),'2026-10-24');
+ assert.equal(spanSpeed(0,15_000),.25);
 });
