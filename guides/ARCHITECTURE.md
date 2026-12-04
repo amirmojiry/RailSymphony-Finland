@@ -1,0 +1,19 @@
+# Architecture
+
+## Static-first decision
+Version 0.1 uses native ES modules, SVG and Web Audio. It requires no npm install, bundler, server, CDN or map tile provider. This is a deliberate MVP trade-off: simple 2D map today, easy migration to Vue 3/TypeScript and MapLibre/Three.js if the complexity warrants it. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
+
+## Modules
+- core.mjs: pure data validation, stable identity, freshness, history, projection, metrics, note mapping.
+- map.mjs: SVG geometry, map layers, selected markers, accessible keyboard interactions.
+- audio.mjs: original synthesizer and bounded scheduler; no external samples.
+- app.mjs: state, polling, view controls, replay lifecycle; aborts in-flight requests on mode change.
+- index.html/styles.css: responsive interface, semantic controls, attribution and notices.
+
+Flow: REST fetch → validate → deduplicate → classify by observation time → metrics/map/list → user-enabled audio. Replay uses historical observations as a separate time domain; Demo uses synthetic data. Map country outline is Natural Earth 1:110m, reduced resolution; city labels are approximate. A sampled route is not an authoritative track line.
+
+## Operational constraints
+Poll only in live mode when visible; 20-second interval and exponential backoff; no polling from CI. Missing data stays missing. No background collection; no accounts, geo permission, telemetry, secrets or user logs. Use a single static HTML route to avoid Pages routing issues.
+
+## Future
+Add train category metadata via bulk data (not per-train requests); better maps/actual track geometry, multi-train historic replay, 3D camera and cinema. Introduce build tooling only with pinned dependencies, lockfile, bundle budget and verified Pages base path. See ROADMAP.md.

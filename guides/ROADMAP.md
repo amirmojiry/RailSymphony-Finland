@@ -1,0 +1,19 @@
+# Product roadmap
+
+## Milestone 0 — static MVP (this PR)
+Live 2D GPS view, freshness/metrics, selection/search, original user-initiated audio, single-train historic replay, explicit synthetic demo, attribution, tests and low-cost CI. Owner activation of Pages and ruleset is tracked separately.
+
+## Milestone 1 — live experience hardening
+Verify real Pages CORS, browser/audio behavior on mobile and desktop, automated browser smoke tests without heavy downloads if feasible, train-type bulk metadata and stable filtering, accessible map zoom/pan, proper map bounds and improved error telemetry without trackers. Record actual performance and user feedback.
+
+## Milestone 2 — Mini Finland
+Evaluate Vue 3/TypeScript + MapLibre GL + Three.js or a minimal WebGL layer. Verify public map provider license/limits before integrating. Add accurate rail lines and stations, camera-follow, terrain/buildings at suitable zoom, day/night, weather only if licensed, graceful low-power 2D fallback. No copying third-party project assets without review.
+
+## Milestone 3 — national replay and music
+Use verified historical ZIP data with local preprocessing, compressed chunks and optional static fixtures; do not download all archives from browser by default. Deterministic timeline, multiple trains, original ambient/pulse/chamber soundscapes, train categories from official metadata. Explore offline audio rendering and synchronized 24h replay.
+
+## Milestone 4 — Cinema and YouTube
+Local-only export (vertical 1080x1920, landscape 1920x1080), 30 fps target, subtitles, source credit, original soundtrack, deterministic replay, no expensive CI rendering. See VIDEO.md for the separate IC 42 connectivity short.
+
+## Acceptance
+Every milestone needs tests, accessible UI, explicit real/demo status, actual browser checks, a self-reviewed green PR, documentation and budget review. No claims of deployment or feature completion without verification.

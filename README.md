@@ -1,5 +1,41 @@
 # RailSymphony Finland
 
-A browser-based exploration of Finnish rail traffic and generative music.
+**The sound and movement of Finland.** An independent browser-based experiment that transforms live Finnish rail GPS observations into original generative music.
 
-The initial commit establishes the default branch. All subsequent changes must be made on a new branch and merged through a self-reviewed pull request.
+[Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
+
+## Current release: 0.1 — static experience
+
+- Live nationwide GPS observations, speed, sample freshness, searchable list and map selection.
+- Original Nordic ambient and pulse synthesis, user-initiated sound, volume and stereo positioning.
+- Replay a single train by Finnish departure date and train number; playback speed and timeline controls.
+- Explicit synthetic demo for offline development or API outages; never substituted for live data.
+- Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
+
+This is a simplified 2D map, not the full Mini Tokyo 3D vision. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
+
+## Run locally
+
+Requires Node.js 20+ for tests and Python 3 for the optional local static server.
+
+```sh
+python3 -m http.server 8000 --directory docs
+# Open http://localhost:8000
+node --test tests/*.test.mjs
+```
+
+Open via HTTP rather than file:// because browsers restrict ES module loading from file URLs. Enable sound with a click; browsers block autoplay. Use Demo to test without a working feed.
+
+## Deploy
+
+In [Settings → Pages](https://github.com/amirmojiry/RailSymphony-Finland/settings/pages), choose **Deploy from a branch**, **main**, **/docs**, then Save. A .nojekyll file keeps files static. All assets use relative paths. No custom Actions deployment is necessary.
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md), [SKILLS.md](SKILLS.md) and [development guide](guides/DEVELOPMENT.md). All changes go through a new branch, a PR, documented self-review, green CI, and squash merge. The initial empty-repository bootstrap is the only direct-main exception.
+
+## Data and credits
+
+Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/), license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GPS data is validated, filtered, projected and sonified. See [data contract](guides/DATA.md). Map: Natural Earth public domain; see [terms](https://www.naturalearthdata.com/about/terms-of-use/). Original procedural audio; no samples, borrowed recordings or source code from Mini Tokyo 3D or Train Jazz. They are inspiration, not dependencies.
+
+Source code licensing is not specified yet; public repository visibility alone does not grant an open-source license. Maintainer to choose.

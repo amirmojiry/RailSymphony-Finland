@@ -1,0 +1,31 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Syntax and unit tests
+        run: |
+          node --version
+          for file in docs/js/*.mjs tests/*.mjs; do node --check "$file"; done
+          node --test tests/*.test.mjs
+      - name: Static publishing contract
+        run: |
+          test -f docs/index.html
+          test -f docs/.nojekyll
+          test -f docs/styles.css
+          test -f AGENTS.md
+          test -f SKILLS.md
+          git diff --check
