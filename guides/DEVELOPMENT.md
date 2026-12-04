@@ -30,4 +30,4 @@ Only initial bootstrap may create main directly. Every change starts from curren
 Administrative settings may need the owner UI; documentation does not constitute enforcement. Never state settings are active without checking.
 
 ## Dependency-free browser smoke
-CI runs a small HTML harness against the static site in installed headless Chrome using Demo (no external API). It checks map selection, zoom, follow, type filtering and replay controls. No extra job, npm install or browser download; real GPS/WMS/CORS, touch, sound quality and background listening remain manual checks.
+CI runs a small HTML harness against the static site in installed headless Chrome using Demo (no external API). It checks map selection, zoom, follow, manual pan, keyboard reset, type filtering and replay controls without external calls. No extra job, npm install or browser download; real GPS/WMS/CORS, touch, sound quality and background listening remain manual checks.

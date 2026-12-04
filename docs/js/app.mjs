@@ -71,7 +71,7 @@ function render(force=false){
   const category=$('category-filter').value;
   const typed=visible.filter(r=>category==='all'||(r.group??'unknown')===category);
   map.setSounding(soundingIds);map.render(typed,t,selected);
-  const r=typed.find(r=>r.id===selected);
+  const r=visible.find(r=>r.id===selected);
   $('detail-title').textContent=r?r.label:'Select a train';
   $('detail').textContent=r?(mode==='demo'?'Synthetic observation · ':'')+displayRow(r)+' · '+r.date+' · '+formatTime(r.ms)+' (Finland) · '+r.lat.toFixed(4)+', '+r.lon.toFixed(4):'Choose a marker or a train in the list to inspect its latest observation.';
   const m=r?infoFor(r.id):null,delay=latestActual(m,t);
@@ -80,6 +80,7 @@ function render(force=false){
   $('train-route').textContent=m?stationLabel(stationIndex,m.origin)+' → '+stationLabel(stationIndex,m.destination):'—';
   $('train-delay').textContent=delay?.minutes==null?'Not reported':(delay.minutes>0?'+'+delay.minutes:delay.minutes===0?'0':String(delay.minutes))+' min';
   $('train-delay-at').textContent=delay?stationLabel(stationIndex,delay.station)+' · '+formatTime(delay.ms)+' (FI)':'—';
+  $('station-status').textContent=stationIndex.size?stationIndex.size+' official Finnish rail locations loaded; passenger stops shown.':mode==='demo'?'No official station lookup in Demo.':'Station metadata not loaded yet; city labels are approximate.';
   $('metadata-status').textContent=mode!=='live'?'Timetable details are available in Live mode only.':metadataError?'Timetable feed unavailable; GPS and base audio remain independent.':metadataUpdated&&Date.now()-metadataUpdated<=METADATA_MAX_AGE?'Timetable refreshed '+formatTime(metadataUpdated)+' (FI). Delay is the last actual station event, not a current arrival forecast.':'Waiting for official timetable metadata.';
   const query=$('search').value.trim().toLowerCase(),filter=$('filter').value;
   const listed=typed.filter(r=>(!query||r.label.toLowerCase().includes(query))&&(filter==='all'||classify(r,t)===filter));
@@ -163,7 +164,7 @@ function switchMode(next){
   map.track([]);map.reset();$('category-filter').value='all';$('map').classList.toggle('replaying',mode==='replay');render(true);
   if(mode==='live'){status('Connecting to Digitraffic…');poll();}
   else if(mode==='demo'){rows=demoRows(Date.now());status('Demo · synthetic data, not real trains','demo');render(true);}
-  else {status('Replay · select a departure date and train number','demo');void refreshStations();}
+  else status('Replay · select a departure date and train number','demo');
 }
 for(const m of ['live','replay','demo'])$(m).addEventListener('click',()=>{if(mode!==m)switchMode(m);});
 $('date').value=localDate();$('date').max=localDate();
@@ -179,7 +180,7 @@ $('history-form').addEventListener('submit',async e=>{
     if(token!==epoch)return;
     history=historyRows(data,date,train);
     if(!history.length){status('No GPS observations for this departure date and train','error');return;}
-    cursor=history[0].ms;map.track(history);$('playback').hidden=false;replayFrame();
+    cursor=history[0].ms;map.track(history);$('playback').hidden=false;replayFrame();void refreshStations();
   }catch(err){if(token===epoch)status('Could not load journey · '+err.message,'error');}
   finally{clearTimeout(timeout);if(request===controller)request=null;}
 });

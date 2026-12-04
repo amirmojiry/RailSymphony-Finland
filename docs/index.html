@@ -66,6 +66,7 @@
           <g id="grid" aria-hidden="true"></g><g id="land" aria-hidden="true"></g><g id="rail-layer" aria-hidden="true"></g><g id="stations" aria-hidden="true"></g><g id="official-stations" aria-hidden="true"></g><g id="route" aria-hidden="true"></g><g id="markers"></g>
         </svg>
         <p id="track-status" class="subtle" role="status">Rail network layer not loaded.</p>
+        <p id="station-status" class="subtle">Station metadata not loaded yet.</p>
         <p id="map-note" class="subtle">GPS observations, not a navigation map. Rail network is a generalized official layer; station dots appear when metadata is available. Use +/−, arrows, or drag at higher zoom.</p>
       </section>
       <aside class="sidebar">
@@ -93,6 +94,7 @@
           <label for="search">Find train number</label><input id="search" type="search" placeholder="e.g. 42" autocomplete="off">
           <label for="filter">Show</label><select id="filter"><option value="all">All observations</option><option value="moving">Fresh moving</option><option value="stopped">Fresh stationary</option><option value="stale">Old GPS</option></select>
           <label for="category-filter">Train type</label><select id="category-filter"><option value="all">All types</option><option value="intercity">InterCity</option><option value="pendolino">Pendolino</option><option value="commuter">Commuter</option><option value="freight">Freight</option><option value="long-distance">Other long-distance</option><option value="unknown">Other / unknown</option></select>
+          <p class="subtle">Type filter changes the map and list, not the musical scope.</p>
           <p id="list-count" class="subtle">Waiting for observations…</p>
           <div id="trains" class="train-list" role="group" aria-label="Train list"></div>
         </section>

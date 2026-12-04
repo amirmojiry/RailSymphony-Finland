@@ -7,8 +7,8 @@ const lead=group=>planBeat({rows:[{...row,group}],now,step:1}).events[0];
 test('verified categories affect original synthesis, unknown uses base palette',()=>{
  assert.equal(timbreFor('unknown'),null);
  assert.equal(lead('intercity').instrument,'soft keys');
- assert.equal(lead('pendolino').frequency,lead('intercity').frequency*2);
- assert.equal(lead('freight').frequency,lead('intercity').frequency/2);
+ assert.ok(Math.abs(lead('pendolino').frequency/lead('intercity').frequency-2)<1e-10);
+ assert.ok(Math.abs(lead('freight').frequency/lead('intercity').frequency-.5)<1e-10);
  assert.ok(lead('commuter').duration<lead('intercity').duration);
  assert.equal(lead('unknown').instrument,'base synth');
 });

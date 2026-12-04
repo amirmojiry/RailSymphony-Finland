@@ -43,7 +43,7 @@ export function createMap(onSelect) {
   root.addEventListener('keydown',e=>{
     if(e.target!==root)return;
     const actions={'+':()=>zoom(1.5),'=':()=>zoom(1.5),'-':()=>zoom(1/1.5),ArrowLeft:()=>pan(-.22,0),ArrowRight:()=>pan(.22,0),ArrowUp:()=>pan(0,-.22),ArrowDown:()=>pan(0,.22),Home:()=>manual(camera())};
-    if(actions[e.key]){e.preventDefault();actions[e.key]();}
+    if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();}
   });
   function screenPoint(e){
     const matrix=root.getScreenCTM();if(!matrix)return null;
