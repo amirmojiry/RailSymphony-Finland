@@ -1,7 +1,7 @@
 # Architecture
 
 ## Static-first decision
-Version 0.5 uses native ES modules, SVG, WebGL and Web Audio. It requires no npm install, bundler, server or CDN. The optional official rail network uses the same external WMS image in each renderer. This is a deliberate MVP trade-off: 2D and a lightweight original 3D renderer, with no framework or map SDK. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
+The app uses native ES modules, SVG, Canvas, WebGL and Web Audio. It requires no npm install, bundler, server or CDN. Optional rail and aerial images use the same extent in both renderers. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
 
 ## Modules
 - core.mjs: pure data validation, stable identity, freshness, history, projection, metrics, note mapping.
@@ -9,6 +9,8 @@ Version 0.5 uses native ES modules, SVG, WebGL and Web Audio. It requires no npm
 - metadata.mjs: validated train/station metadata, exact identity joins and last actual delay.
 - geography.mjs: shared Natural Earth outline and approximate city label coordinates.
 - map.mjs: SVG layers, zoom/pan/follow, official passenger station dots, optional WMS, keyboard and pointer interaction.
+- earth.mjs / local-map.mjs: orthographic globe from the bundled world map, and bounded local WMS image updates.
+- weather.mjs: explicit Finnish station observations from FMI using the selected location and replay clock.
 - scene-math.mjs / scene-geometry.mjs: pure perspective matrices, triangulation, picking and symbolic meshes.
 - scene-webgl.mjs: GPU buffers, depth-tested perspective rendering, optional official WMS texture.
 - scene-map.mjs: view adapter, camera controls, 2D fallback, opt-in orbit/cinema. See SCENE.md.

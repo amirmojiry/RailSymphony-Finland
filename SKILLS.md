@@ -5,7 +5,8 @@ This is a repository guide for coding agents, not an installed ChatGPT skill. Ch
 | Task | Read | Primary files | Verify |
 |---|---|---|---|
 | Live GPS / errors / rate limits | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs | invalid rows, stale age, retry/backoff, hidden tab |
-| Projection / markers / UI | guides/ARCHITECTURE.md | docs/js/atlas.mjs, docs/js/map.mjs, docs/index.html, docs/styles.css | mobile, keyboard, reduced motion, accurate labels |
+| Projection / markers / UI | guides/ARCHITECTURE.md, guides/SCENE.md | docs/js/atlas.mjs, docs/js/earth.mjs, docs/js/map.mjs, docs/index.html, docs/styles.css | globe visibility, local registration, mobile, keyboard, reduced motion |
+| Weather observations | guides/DATA.md | docs/js/weather.mjs, docs/js/app.mjs | closest station, replay-time cutoff, missing/weather failure states |
 | 3D scene / cinema | guides/SCENE.md | docs/js/scene-math.mjs, docs/js/scene-geometry.mjs, docs/js/scene-webgl.mjs, docs/js/scene-map.mjs | projection, mesh, picking, context loss, reduced motion, fallback |
 | Train and station metadata | guides/DATA.md | docs/js/metadata.mjs, docs/js/app.mjs | exact identity, stale metadata, last actual delay, rate limits |
 | Sonification | guides/AUDIO.md | docs/js/soundscape.mjs, docs/js/audio.mjs, docs/js/core.mjs | deterministic mappings, user gesture, mute, background listening, interruption/resume, silence, bounded voices |

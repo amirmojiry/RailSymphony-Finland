@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {orbitCamera,panOrbitCamera,viewProjection,projectPoint,geoPoint,triangulate,polygonArea,pickTrain,trainShape} from '../docs/js/scene-math.mjs';
+import {orbitCamera,panOrbitCamera,viewProjection,projectPoint,geoPoint,triangulate,polygonArea,pickTrain,trainShape,MAX_ORBIT_ZOOM} from '../docs/js/scene-math.mjs';
 import {boundary} from '../docs/js/geography.mjs';
 import {baseGeometry,trainGeometry} from '../docs/js/scene-geometry.mjs';
 import {TRACK_HEIGHT} from '../docs/js/atlas.mjs';
 test('perspective camera centers target, preserves finite values and clamps controls',()=>{
- const c=orbitCamera({x:900,z:-900,zoom:20,elevation:-10,azimuth:-30});
- assert.deepEqual(c,{x:320,z:-380,zoom:8,elevation:28,azimuth:330});
+ const c=orbitCamera({x:900,z:-900,zoom:3000,elevation:-10,azimuth:-30});
+ assert.deepEqual(c,{x:320,z:-380,zoom:MAX_ORBIT_ZOOM,elevation:28,azimuth:330});
  const m=viewProjection(c,.8);assert.ok(m.every(Number.isFinite));
  const p=projectPoint(m,[c.x,0,c.z]);assert.ok(p.visible&&Math.abs(p.x-.5)<1e-8&&Math.abs(p.y-.5)<1e-8);
 });

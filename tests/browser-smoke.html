@@ -16,8 +16,29 @@ frame.addEventListener('load',async()=>{
   const first=d.querySelector('#trains button');first.click();
   check(!$('follow').disabled,'selection enables follow');
   $('follow').click();check($('follow').getAttribute('aria-pressed')==='true','follow');
-  check(Number($('map').getAttribute('viewBox').split(' ')[2])<640,'follow zoom');
+  check(Number($('map').getAttribute('viewBox').split(' ')[2])<5,'follow close zoom');
+  $('zoom-out').click();$('search').dispatchEvent(new frame.contentWindow.Event('input'));
+  check($('zoom-level').textContent==='128×','follow preserves manual zoom when observations redraw');
+  const svgPrototype=frame.contentWindow.SVGElement.prototype,originalSetAttribute=svgPrototype.setAttribute;
+  svgPrototype.setAttribute=function(name,value){
+    originalSetAttribute.call(this,name,name==='href'&&String(value).startsWith('https://avoinapi.vaylapilvi.fi/')?'data:image/png;base64,invalid':value);
+  };
+  try{
+    $('show-tracks').click();
+    for(let i=0;i<80&&!$('track-status').textContent.includes('Local rail detail unavailable');i++)await new Promise(resolve=>setTimeout(resolve,25));
+    check($('track-status').textContent.includes('Local rail detail unavailable'),'failed local tracks have their own status');
+  }finally{$('show-tracks').click();svgPrototype.setAttribute=originalSetAttribute;}
   $('pan-right').click();check($('follow').getAttribute('aria-pressed')==='false','manual pan disables follow');
+  $('map-world').click();check($('map').classList.contains('world-context'),'world geography mode');
+  check(!$('map').querySelector('.world-image').style.display,'world raster shows Finland in context');
+  $('zoom-out').click();check($('zoom-level').textContent==='Globe','zoom out to globe');
+  const globe=$('map').querySelector('.earth-canvas'),globeContext=globe.getContext('2d');
+  for(let i=0;i<80&&globeContext.getImageData(210,210,1,1).data[3]===0;i++)await new Promise(resolve=>setTimeout(resolve,25));
+  check(globeContext.getImageData(210,210,1,1).data[3]===255,'world geography on globe');
+  const globeFinland=$('map').querySelector('.globe-finland'),beforeRotation=globeFinland.getAttribute('cx');
+  $('map').dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+  check(globeFinland.getAttribute('cx')!==beforeRotation,'globe rotation changes geographic position');
+  $('zoom-in').click();check($('zoom-level').textContent==='World','zoom in from globe');
   const map=$('map');map.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'Home',bubbles:true}));
   check(map.getAttribute('viewBox')==='0 0 640 760','keyboard reset');
   $('category-filter').value='freight';$('category-filter').dispatchEvent(new frame.contentWindow.Event('change'));
@@ -40,7 +61,7 @@ frame.addEventListener('load',async()=>{
   check(colors.size>4,'rendered nonuniform 3D geometry');
   $('scene-zoom-in').click();check($('scene-zoom').textContent==='1.5×','3D zoom');
   d.querySelector('#trains button').click();$('scene-follow').click();
-  check($('scene-follow').getAttribute('aria-pressed')==='true','3D follow');
+  check($('scene-follow').getAttribute('aria-pressed')==='true'&&$('scene-zoom').textContent==='128×','3D close follow');
   $('scene-left').click();check($('scene-follow').getAttribute('aria-pressed')==='false','manual orbit cancels follow');
   $('scene-drag').value='pan';check($('scene-drag').value==='pan','pan mode available');
   const before=Number(canvas.dataset.frames);canvas.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'ArrowRight',shiftKey:true,bubbles:true}));check(Number(canvas.dataset.frames)>before,'keyboard pan redraw');
@@ -113,7 +134,12 @@ frame.addEventListener('load',async()=>{
       }finally{await audio.close();}
     }finally{media.removeAttribute('src');media.load();URL.revokeObjectURL(url);}
   }
+  let weatherURL=null;
   win.fetch=async url=>{
+    if(String(url).includes('opendata.fmi.fi')){
+      weatherURL=new URL(url);
+      return new win.Response('<FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:f="http://xml.fmi.fi/schema/wfs/2.0"><f:BsWfsElement><gml:pos>63 24</gml:pos><f:Time>2026-02-17T10:00:00Z</f:Time><f:ParameterName>t2m</f:ParameterName><f:ParameterValue>-7.2</f:ParameterValue></f:BsWfsElement></FeatureCollection>');
+    }
     const time=Date.parse('2026-02-17T10:00:00Z');
     const journey=[0,60].map((offset,i)=>({departureDate:'2026-02-17',trainNumber:42,
       timestamp:new Date(time+offset*1000).toISOString(),location:{coordinates:[24+i/100,63]},speed:100}));
@@ -123,6 +149,14 @@ frame.addEventListener('load',async()=>{
   $('history-form').requestSubmit();
   for(let i=0;i<80&&$('video-export').hidden;i++)await new Promise(resolve=>setTimeout(resolve,25));
   check(!$('video-export').hidden&&$('status').textContent.includes('historical GPS'),'video is offered for a single historical journey');
+  $('load-weather').click();
+  for(let i=0;i<80&&$('load-weather').disabled;i++)await new Promise(resolve=>setTimeout(resolve,25));
+  check(weatherURL?.searchParams.get('endtime')==='2026-02-17T10:00:00.000Z','weather uses the historical clock');
+  check($('weather-status').textContent.includes('-7.2 °C')&&$('weather-status').textContent.includes('train 42'),'FMI XML weather displayed near selected train');
+  win.fetch=()=>Promise.reject(Error('offline'));
+  $('load-weather').click();
+  for(let i=0;i<80&&$('load-weather').disabled;i++)await new Promise(resolve=>setTimeout(resolve,25));
+  check($('weather-status').textContent.includes('could not be loaded')&&!$('load-weather').disabled,'weather failure keeps retry available');
   result.textContent='SMOKE_PASS';
  }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}
 },{once:true});

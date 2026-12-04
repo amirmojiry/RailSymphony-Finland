@@ -20,5 +20,8 @@ Version 0.5.1 uses the agency's detailed WMS, a shared extent for 2D and 3D, gro
 ## Milestone 4 — Replay video (version 0.6)
 Local landscape and portrait Full HD recordings, 30 fps target, Finnish replay clock, source credits, and an original soundtrack locked to the recording clock. Short mock recordings verify both encoders and decoded audio in existing CI. Caption tracks, 3D camera export and a faster-than-real-time renderer remain future work. See [VIDEO.md](VIDEO.md) for export and the separate IC 42 connectivity short.
 
+## Milestone 5 — Atlas and globe (version 0.7)
+World context with a rotatable globe, train-centered neighborhood zoom, optional Finnish orthophotos and close rail imagery, and explicit station-weather lookup in live and historical modes. True elevation and volumetric building and vegetation geometry remain future work.
+
 ## Acceptance
 Every milestone needs tests, accessible UI, explicit real/demo status, actual browser checks, a self-reviewed green PR, documentation and budget review. No claims of deployment or feature completion without verification.

@@ -3,9 +3,10 @@ export const FOV=Math.PI/3.75;
 export const WORLD_RADIUS=Math.hypot(320,380);
 const radians=d=>d*Math.PI/180;
 const wrap=a=>((a%360)+360)%360;
+export const MAX_ORBIT_ZOOM=384;
 export function orbitCamera(value={}){
   const n=(v,d)=>Number.isFinite(v)?v:d;
-  return {x:clamp(n(value.x,0),-320,320),z:clamp(n(value.z,0),-380,380),zoom:clamp(n(value.zoom,1),1,8),
+  return {x:clamp(n(value.x,0),-320,320),z:clamp(n(value.z,0),-380,380),zoom:clamp(n(value.zoom,1),1,MAX_ORBIT_ZOOM),
     azimuth:wrap(n(value.azimuth,-28)),elevation:clamp(n(value.elevation,55),28,85)};
 }
 export function panOrbitCamera(value,dx,dz){

@@ -37,7 +37,8 @@ export function baseGeometry(theme,stationIndex=new Map(),showStations=true,hist
     if(!stationIndex.size)for(const [,lon,lat] of cities){const [x,,z]=geoPoint(lon,lat);box(tris,x,.2,z,2.4,1.7,2.4,c.station);}
   }
   for(const segment of splitTrack(history))for(let i=1;i<segment.length;i++){
-    const a=segment[i-1],b=segment[i];line(lines,geoPoint(a.lon,a.lat,1),geoPoint(b.lon,b.lat,1),[.25,.96,.78]);
+    const a=segment[i-1],b=segment[i];
+    line(lines,geoPoint(a.lon,a.lat,TRACK_HEIGHT+.005),geoPoint(b.lon,b.lat,TRACK_HEIGHT+.005),[.25,.96,.78]);
   }
   return {tris,lines};
 }
