@@ -1,6 +1,7 @@
 import {API,POLL_MS,FRESH_MS,MAX_AGE_MS,normalize,latest,classify,summarize,historyPath,historyRows,atTime,retryDelay,demoRows,localDate,formatTime} from './core.mjs';
 import {createMap} from './map.mjs';
 import {createAudio} from './audio.mjs';
+import {shouldPollLive,shouldPauseReplay} from './playback-policy.mjs';
 const $=id=>document.getElementById(id);
 let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
 const map=createMap(selectTrain);
@@ -8,19 +9,44 @@ function selectTrain(id){selected=id;render(true);if($('scope').value==='selecte
 const status=(text,state='')=>{$('status').textContent=text;$('status').dataset.state=state;};
 const now=()=>mode==='replay'?cursor:Date.now();
 const bars=Array.from({length:36},()=>document.createElement('span'));$('wave').append(...bars);
-const audio=createAudio(()=>({rows,now:now(),style:$('style').value,scope:$('scope').value,selected,allow:mode==='live'?ready&&Date.now()-lastSuccess<=FRESH_MS:mode==='demo'||(mode==='replay'&&playing)}),(bpm,active,step,events)=>{
+function scoreInput(aheadMs=0){
+  const wall=Date.now()+aheadMs;
+  const common={style:$('style').value,scope:$('scope').value,selected};
+  if(mode==='demo')return {...common,rows:demoRows(wall),now:wall,allow:true};
+  if(mode==='replay'){
+    const end=history.at(-1)?.ms??cursor;
+    const time=playing?Math.min(end,cursor+(Math.max(0,performance.now()-playWall)+aheadMs)*Number($('rate').value)):cursor;
+    const observation=atTime(history,time);
+    return {...common,rows:observation?[observation]:[],now:time,selected:observation?.id??selected,allow:playing&&time<end};
+  }
+  return {...common,rows,now:wall,allow:ready&&wall-lastSuccess<=FRESH_MS};
+}
+const audio=createAudio(scoreInput,(bpm,active,step,events)=>{
+  if(document.hidden)return;
   $('wave').classList.toggle('active',active);
   for(let i=0;i<bars.length;i++)bars[i].style.height=active?(16+65*Math.abs(Math.sin(i*.7+step)*Math.cos(i*.19+step*.4)))+'%':'12%';
   $('tempo').textContent=bpm===null?'—':String(bpm);
-  $('sounding').textContent=active?events.map(e=>'#'+e.train+' '+e.role).join(' · '):'No notes playing';
-});
-function stopSound(){audio.stop();$('sound').setAttribute('aria-pressed','false');$('sound').textContent='Enable sound';$('sound-note').textContent='Sound is off. Enable sound to hear original notes generated from train speeds and locations.';}
-$('sound').addEventListener('click',async()=>{
-  if(audio.enabled){stopSound();return;}
+  $('sounding').textContent=active?'Scheduled: '+events.map(e=>'#'+e.train+' '+e.role).join(' · '):'No notes scheduled';
+},updateSoundState);
+function updateSoundState(state){
+  const enabled=audio.enabled;
+  $('sound').setAttribute('aria-pressed',String(enabled));
+  $('sound').textContent=enabled?'Mute sound':'Enable sound';
+  $('resume-sound').hidden=!enabled||state==='running';
+  $('sound-note').textContent=!enabled?'Sound is off. Enable sound to hear original notes generated from train speeds and locations.':state==='running'?'Sound enabled, including in the background where supported. Missing, stale or paused data is silent.':'Playback interrupted by the browser or device. Resume sound when available, or mute to stop.';
+}
+function stopSound(){audio.stop();updateSoundState('off');if(document.hidden&&mode==='live')pauseLive();}
+async function enableSound(){
   $('sound').disabled=true;
-  try{if(await audio.start()){$('sound').setAttribute('aria-pressed','true');$('sound').textContent='Mute sound';$('sound-note').textContent='Sound enabled. Fresh moving trains create notes; missing or paused data is silent.';}}
+  try{if(await audio.start()){updateSoundState(audio.state);if(mode==='live')schedule();}}
   catch(e){$('sound-note').textContent='Could not start audio: '+e.message;}finally{$('sound').disabled=false;}
-});
+}
+$('sound').addEventListener('click',()=>{if(audio.enabled)stopSound();else void enableSound();});
+async function resumeSound(){
+  try{await audio.resume();updateSoundState(audio.state);}
+  catch(e){$('sound-note').textContent='Could not resume audio. Click Resume sound to try again.';}
+}
+$('resume-sound').addEventListener('click',()=>void resumeSound());
 $('volume').addEventListener('input',()=>audio.setVolume(Number($('volume').value)/100));
 const palette={ambient:'Nordic ambient · soft melody, sustained harmony and low bass.',pulse:'Rail pulse · shorter notes, rhythmic bass and traffic-driven counterpoint.',chamber:'Midnight chamber · slower, warmer sustained tones and minor pentatonic colours.'};
 $('style').addEventListener('change',()=>{$('palette').textContent=palette[$('style').value];audio.reset();});
@@ -31,6 +57,7 @@ function displayRow(r){
 }
 let lastListKey='';
 function render(force=false){
+  if(document.hidden)return;
   const t=now(),visible=rows.filter(r=>classify(r,t)!=='expired'),metrics=summarize(rows,t);
   $('count').textContent=String(metrics.count);$('moving').textContent=String(metrics.moving);$('speed').textContent=metrics.mean??'—';
   map.render(visible,t,selected);
@@ -56,20 +83,22 @@ async function get(url, signal){
   if(raw.length&&!data.length)throw new Error('Unexpected GPS data format');
   return data;
 }
-function schedule(){clearTimeout(pollTimer);if(mode==='live'&&!document.hidden&&!request)pollTimer=setTimeout(poll,Math.max(0,nextPollAt-Date.now()));}
+function canPoll(){return shouldPollLive(mode,document.hidden,audio.enabled);}
+function pauseLive(){clearTimeout(pollTimer);cancelFetch();ready=false;status('Live feed paused while tab is hidden and sound is off','');}
+function schedule(){clearTimeout(pollTimer);if(canPoll()&&!request)pollTimer=setTimeout(poll,Math.max(0,nextPollAt-Date.now()));}
 async function poll(){
-  if(mode!=='live'||document.hidden||request)return;
+  if(!canPoll()||request)return;
   if(Date.now()<nextPollAt){schedule();return;}
   nextPollAt=Date.now()+POLL_MS;
   const token=epoch,controller=new AbortController();request=controller;
   const timeout=setTimeout(()=>controller.abort(),10_000);let delay=POLL_MS;
   try{
     const data=await get(API+'/latest',controller.signal);
-    if(token!==epoch||mode!=='live'||request!==controller||document.hidden)return;
+    if(token!==epoch||!canPoll()||request!==controller)return;
     rows=latest(data);lastSuccess=Date.now();ready=true;failures=0;
     status('Live GPS · refreshed '+formatTime(lastSuccess).split(', ').at(-1)+' Finnish time','live');render();
   }catch(e){
-    if(token!==epoch||mode!=='live'||request!==controller||document.hidden)return;
+    if(token!==epoch||!canPoll()||request!==controller)return;
     ready=false;audio.reset();failures++;delay=retryDelay(failures,e.retryAfter);
     status('Feed unavailable · '+(rows.length?'last observations retained':'no live observations')+' · retrying','error');render();
   }finally{clearTimeout(timeout);if(request===controller){request=null;if(token===epoch&&mode==='live'){nextPollAt=Date.now()+delay;schedule();}}}
@@ -82,6 +111,7 @@ function replayFrame(){
   const r=atTime(history,cursor);
   rows=r&&cursor-r.ms<=MAX_AGE_MS?[r]:[];
   if(r)selected=r.id;
+  if(document.hidden)return;
   const span=history.at(-1).ms-history[0].ms;
   $('seek').value=span?String(Math.round((cursor-history[0].ms)/span*1000)):'0';
   $('replay-time').textContent=formatTime(cursor)+' (FI)';
@@ -122,11 +152,19 @@ $('play').addEventListener('click',()=>{
   playing=true;playWall=performance.now();$('play').textContent='Pause';$('play').setAttribute('aria-pressed','true');
   playTimer=setInterval(()=>{const wall=performance.now();cursor=Math.min(history.at(-1).ms,cursor+(wall-playWall)*Number($('rate').value));playWall=wall;replayFrame();if(cursor>=history.at(-1).ms)stopPlayback();},200);
 });
-$('seek').addEventListener('input',()=>{if(!history.length)return;cursor=history[0].ms+(history.at(-1).ms-history[0].ms)*Number($('seek').value)/1000;playWall=performance.now();replayFrame();});
+$('seek').addEventListener('input',()=>{if(!history.length)return;cursor=history[0].ms+(history.at(-1).ms-history[0].ms)*Number($('seek').value)/1000;playWall=performance.now();replayFrame();audio.reset();});
+$('rate').addEventListener('change',()=>audio.reset());
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearTimeout(pollTimer);if(mode==='live'){cancelFetch();ready=false;status('Live feed paused while tab is hidden','');}stopPlayback();stopSound();}
-  else if(mode==='live'){schedule();}
+  if(document.hidden){
+    if(mode==='live'&&!canPoll())pauseLive();
+    if(shouldPauseReplay(true,audio.enabled))stopPlayback();
+    return;
+  }
+  if(mode==='live')schedule();
+  if(mode==='replay'&&history.length)replayFrame();else render(true);
+  if(audio.enabled)void resumeSound();
 });
-window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();stopPlayback();stopSound();});
+window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();stopPlayback();stopSound();ready=false;});
+window.addEventListener('pageshow',e=>{if(e.persisted&&mode==='live')schedule();});
 setInterval(()=>{if(document.hidden)return;if(mode==='demo')rows=demoRows(Date.now());if(mode!=='replay')render();},5000);
 switchMode('live');

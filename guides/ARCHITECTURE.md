@@ -14,7 +14,7 @@ Version 0.1 uses native ES modules, SVG and Web Audio. It requires no npm instal
 Flow: REST fetch → validate → deduplicate → classify by observation time → metrics/map/list → user-enabled audio. Replay uses historical observations as a separate time domain; Demo uses synthetic data. Map country outline is Natural Earth 1:110m, reduced resolution; city labels are approximate. A sampled route is not an authoritative track line.
 
 ## Operational constraints
-Poll only in live mode when visible; 20-second interval and exponential backoff; no polling from CI. Missing data stays missing. No background collection; no accounts, geo permission, telemetry, secrets or user logs. Use a single static HTML route to avoid Pages routing issues.
+Poll only in live mode when visible or explicitly listening in the background; 20-second interval and exponential backoff; no polling from CI. Missing data stays missing. Background polling only for user-enabled live audio; no persistent collection; no accounts, geo permission, telemetry, secrets or user logs. Use a single static HTML route to avoid Pages routing issues.
 
 ## Future
 Add train category metadata via bulk data (not per-train requests); better maps/actual track geometry, multi-train historic replay, 3D camera and cinema. Introduce build tooling only with pinned dependencies, lockfile, bundle budget and verified Pages base path. See ROADMAP.md.
