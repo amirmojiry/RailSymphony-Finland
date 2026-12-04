@@ -76,10 +76,10 @@ function render(force=false){
   $('count').textContent=String(metrics.count);$('moving').textContent=String(metrics.moving);$('speed').textContent=metrics.mean??'—';
   const category=$('category-filter').value;
   const typed=visible.filter(r=>category==='all'||(r.group??'unknown')===category);
-  map.setSounding(soundingIds);map.render(typed,t,selected);
+  map.setSounding(soundingIds);map.render(typed,t,selected,historical());
   const r=visible.find(r=>r.id===selected);
   $('detail-title').textContent=r?r.label:'Select a train';
-  $('detail').textContent=r?(mode==='demo'||(mode==='national'&&day?.synthetic)?'Synthetic observation · ':'')+displayRow(r)+' · '+r.date+' · '+formatTime(r.ms)+' (Finland) · '+r.lat.toFixed(4)+', '+r.lon.toFixed(4):'Choose a marker or a train in the list to inspect its latest observation.';
+  $('detail').textContent=r?(mode==='demo'||(mode==='national'&&day?.synthetic)?'Synthetic observation · ':'')+displayRow(r)+' · '+r.date+' · '+formatTime(r.ms)+' (Finland) · '+r.lat.toFixed(6)+', '+r.lon.toFixed(6)+(r.accuracy===undefined?'':' · Reported GPS accuracy '+r.accuracy+' m'):'Choose a marker or a train in the list to inspect its latest observation.';
   const m=r?infoFor(r.id):null,delay=latestActual(m,t);
   $('train-info').hidden=!r||!m;
   $('train-category').textContent=m?(m.category??GROUP_LABELS[m.group])+(m.cancelled?' · cancelled schedule':''):'—';
@@ -101,7 +101,7 @@ function render(force=false){
 $('search').addEventListener('input',()=>render(true));$('filter').addEventListener('change',()=>render(true));$('category-filter').addEventListener('change',()=>render(true));
 function cancelFetch(){request?.abort();request=null;}
 async function getJson(url, signal){
-  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.5'},credentials:'omit',signal});
+  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.5.1'},credentials:'omit',signal});
   if(!response.ok){const e=new Error('HTTP '+response.status);e.status=response.status;e.retryAfter=response.headers.get('Retry-After');throw e;}
   return response.json();
 }

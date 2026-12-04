@@ -4,16 +4,16 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.5 — Time Machine
+## Current release: 0.5.1 — Time Machine
 
-- Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional official generalized railway network.
+- Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional detailed railway tracks from Väylävirasto.
 - Visual rings show recently scheduled music notes; official train category shapes original synth timbre and register.
 - Original Nordic ambient, Rail pulse and Midnight chamber synthesis; lead, bass, harmony and counterpoint, fleet or single-train focus, user-initiated sound, volume and stereo positioning.
 - Replay a single train, or import a whole Finnish calendar day of GPS observations from daily ZIP/JSON/gzip files (locally in a worker). Includes day overview, synchronized 2D/3D/audio, 60-second full-span playback, optional historical train types, and an explicitly synthetic whole-day demo.
 - Explicit synthetic demo for offline development or API outages; never substituted for live data.
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
 
-Switch between the lightweight 2D atlas and a real perspective WebGL 3D scene, with symbolic train models, day/night themes, orbit/follow controls and a wide Cinema view. The country is a stylized flat model, not surveyed elevation, buildings or actual train consists. No WebGL means automatic 2D fallback. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
+Switch between the lightweight 2D atlas and a perspective WebGL scene with ground-level GPS dots in replay, symbolic models in live mode, day/night themes, orbit/follow controls and a wide Cinema view. The country is a stylized flat model, not surveyed elevation, buildings or actual train consists. No WebGL means automatic 2D fallback. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
 
 ## Run locally
 
@@ -37,7 +37,7 @@ Read [AGENTS.md](AGENTS.md), [SKILLS.md](SKILLS.md) and [development guide](guid
 
 ## Data and credits
 
-Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/), license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GPS data is validated, filtered, projected and sonified. See [data contract](guides/DATA.md). Map: Natural Earth public domain; see [terms](https://www.naturalearthdata.com/about/terms-of-use/). Generalized rail network: Väylävirasto, [WMS](https://avoinapi.vaylapilvi.fi/vaylatiedot/ows), CC BY 4.0 (recolored and scaled). Original procedural audio; no samples, borrowed recordings or source code from Mini Tokyo 3D or Train Jazz. They are inspiration, not dependencies.
+Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/), license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GPS data is validated, filtered, projected and sonified. See [data contract](guides/DATA.md). Map: Natural Earth public domain; see [terms](https://www.naturalearthdata.com/about/terms-of-use/). Detailed rail network: Väylävirasto, [WMS](https://avoinapi.vaylapilvi.fi/vaylatiedot/ows), CC BY 4.0 (recolored and scaled). Original procedural audio; no samples, borrowed recordings or source code from Mini Tokyo 3D or Train Jazz. They are inspiration, not dependencies.
 
 Source code licensing is not specified yet; public repository visibility alone does not grant an open-source license. Maintainer to choose.
 

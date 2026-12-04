@@ -1,4 +1,4 @@
-# Time Machine (0.5)
+# Time Machine (0.5.1)
 
 ## Get real GPS observations
 1. Open the official GPS archive list: https://rata.digitraffic.fi/api/v1/train-locations/dumps/list.html . The official Finnish documentation https://www.digitraffic.fi/rautatieliikenne/ describes daily ZIPs of the same JSON array format as the REST GPS endpoint, generally generated around 15:30 with a two-day lag. The default UI date is three calendar days ago to allow for publication time. This is separate from timetable archives and GTFS.
@@ -6,6 +6,7 @@
 3. Open Time Machine, choose the Finnish observation date, select 1–4 local GPS files, and Import day. A module worker streams files locally; files and parsed data are not transmitted, persisted or committed. Try the synthetic day without external data.
 4. Choose 60-second balanced sampling or 30s for more detail / 120s if sample limit is reached. Choose Full span in 60 s for a one-minute whole-day replay. The real elapsed time depends on browser scheduling; 23/24/25-hour days use a corresponding speed. Use the existing audio controls, selected train and 2D/3D camera. No video export yet.
 5. Optional Load official train types requests /api/v1/trains/{departureDate} for at most three represented dates, once per loaded dataset (interrupted page navigation can be retried). Stop early on rate-limit or Retry-After responses. It uses exact date/number joins; old dates or missing responses stay unknown. Timetable route/delay details are retrospective (latest actual event at or before clock); no current forecasts. Metadata and real API/CORS availability are not guaranteed.
+6. Enable **Rail network** to overlay the agency's current mapped tracks. Both replay views show the latest sampled GPS position at or before the cursor. Markers can jump as the cursor reaches the next sample. Selecting an observation shows its coordinates and reported accuracy when supplied. The nationwide rail image has finite resolution and represents current mapping, so track detail and historical coverage vary.
 
 ## Format, bounds and provenance
 - Standard non-encrypted ZIP (stored or deflate, no ZIP64/multi-disk), JSON array, or gzip-compressed JSON array. ZIP central directory, sizes and CRC32 checked; read only JSON members, never extract filenames. Unsupported archive? Unzip locally and import JSON. Archive listing may change; do not assume an archive exists.

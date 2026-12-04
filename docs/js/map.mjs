@@ -4,6 +4,7 @@ const NS='http://www.w3.org/2000/svg';
 const svg=(tag,attrs={})=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;};
 import {boundary,cities} from './geography.mjs';
 const pathFor=pts=>pts.map(([lon,lat],i)=>(i?'L':'M')+project(lon,lat).map(x=>x.toFixed(2)).join(' ')).join(' ');
+const trackCredit='Official mapped railway tracks · Väylävirasto';
 export function createMap(onSelect) {
   const $=id=>document.getElementById(id);
   const root=$('map'),markers=$('markers'), route=$('route'), grid=$('grid'), land=$('land'), stations=$('stations'), official=$('official-stations'), rail=$('rail-layer');
@@ -61,12 +62,12 @@ export function createMap(onSelect) {
   },{passive:false});
   function setTracks(visible){
     trackVisible=visible;rail.style.display=visible?'':'none';
-    if(!visible){$('track-status').textContent='Official rail network layer hidden.';return;}
-    if(trackImage&&trackState!=='error'){$('track-status').textContent=trackState==='loaded'?'Official generalized railway network · Väylävirasto':'Loading official rail network…';return;}
+    if(!visible){$('track-status').textContent='Rail network hidden. Enable Rail network to show official tracks.';return;}
+    if(trackImage&&trackState!=='error'){$('track-status').textContent=trackState==='loaded'?trackCredit:'Loading official rail network…';return;}
     rail.replaceChildren();trackState='loading';$('track-status').textContent='Loading official rail network…';
     const img=svg('image',{...TRACK_FRAME,preserveAspectRatio:'none',class:'rail-image'});
     trackImage=img;
-    img.addEventListener('load',()=>{if(trackImage!==img)return;trackState='loaded';if(trackVisible)$('track-status').textContent='Official generalized railway network · Väylävirasto';});
+    img.addEventListener('load',()=>{if(trackImage!==img)return;trackState='loaded';if(trackVisible)$('track-status').textContent=trackCredit;});
     img.addEventListener('error',()=>{if(trackImage!==img)return;trackState='error';img.remove();if(trackVisible)$('track-status').textContent='Rail network unavailable. GPS still works; toggle layer off/on to retry.';});
     rail.append(img);img.setAttribute('href',TRACKS_URL);
   }

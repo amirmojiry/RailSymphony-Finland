@@ -1,7 +1,7 @@
 # Mini Finland 3D
 
 ## Scope and data honesty
-The WebGL renderer is genuinely perspective and depth tested. The country top is flat, the slab thickness and colors are artistic. Natural Earth mainland geometry and the existing projection are reused; actual elevation, terrain, buildings, train bearing, consist length, and real vehicle designs are not available. Every symbolic train is centered on its last observed GPS location, with fixed illustrative orientation and exaggerated size for visibility. Stale/expired logic matches 2D. No extrapolation. History lines split at gaps. Demo is synthetic. Day/night themes are visual palettes, not astronomical or weather observations.
+The WebGL renderer is perspective and depth tested. The country top is flat, and the slab thickness and colors are artistic. Live and standalone demo trains use centered symbolic models with fixed illustrative orientation and exaggerated size for visibility. Historical views use screen-sized dots centered on the last sampled GPS location, on the same display plane as the rail texture. The 3D camera, selection and audio highlights work with those dots. Stale and expired logic matches 2D. Single-train history lines connect samples and split at gaps. Day/night themes are visual palettes.
 
 ## Implementation
 - scene-math: bounded orbit camera (1–8x, elevation 28–85°, azimuth wrap), perspective/look-at matrices, polygon triangulation, screen-space picking, category model specifications.

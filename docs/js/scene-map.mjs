@@ -7,13 +7,17 @@ import {classify} from './core.mjs';
 export function createSceneMap(onSelect){
   const $=id=>document.getElementById(id),flat=createMap(onSelect),canvas=$('scene-canvas'),stage=$('scene-stage');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let scene=null,view='2d',failed=false,rows=[],now=0,selected=null,active=[],stations=new Map(),history=[],tracks=false,stationVisible=true,camera=orbitCamera(),follow=false,orbit=false,cinema=false,frame=0,lastFrame=0,drag=null;
-  const data=()=>({rows,now,selected,active});
+  let scene=null,view='2d',failed=false,rows=[],now=0,selected=null,active=[],stations=new Map(),history=[],tracks=false,stationVisible=true,camera=orbitCamera(),follow=false,orbit=false,cinema=false,frame=0,lastFrame=0,drag=null,gpsOnly=false;
+  const data=()=>({rows,now,selected,active,gpsOnly});
   const selection=()=>rows.find(r=>r.id===selected&&classify(r,now)!=='expired');
   function stopOrbit(){orbit=false;cancelAnimationFrame(frame);frame=0;lastFrame=0;}
   function sync(){
     $('view-2d').setAttribute('aria-pressed',String(view==='2d'));$('view-3d').setAttribute('aria-pressed',String(view==='3d'));
     $('view-3d').disabled=failed;$('map').hidden=view!=='2d';$('flat-controls').hidden=view!=='2d';
+    if(view==='3d'){
+      const message=gpsOnly?'Perspective WebGL · dots mark sampled GPS positions.':'Perspective WebGL · stylized models at observed GPS positions.';
+      if($('scene-message').textContent!==message)$('scene-message').textContent=message;
+    }
     $('follow').hidden=view!=='2d';$('track-status').hidden=view!=='2d';
     stage.hidden=view!=='3d';$('scene-controls').hidden=view!=='3d';
     $('scene-follow').disabled=!selection();$('scene-follow').setAttribute('aria-pressed',String(follow));
@@ -44,7 +48,7 @@ export function createSceneMap(onSelect){
           scene.setStations(stations);scene.setStationVisibility(stationVisible);scene.setHistory(history);scene.setTheme($('scene-theme').value);scene.setRail(tracks);
         }catch(e){failed=true;$('scene-message').textContent='3D unavailable: '+e.message+'. Using 2D.';sync();return false;}
       }
-      view='3d';$('scene-message').textContent='Perspective WebGL · stylized models at observed GPS positions.';
+      view='3d';
       sync();updateFollow();scene.update(data(),camera);scene.setRail(tracks);scene.activate(true);return view==='3d';
     }
     stopOrbit();cinema=false;scene?.activate(false);view='2d';if(!failed)$('scene-message').textContent='Lightweight 2D atlas · switch to 3D for perspective.';sync();flat.setSounding(active);flat.render(rows,now,selected);return false;
@@ -88,7 +92,7 @@ export function createSceneMap(onSelect){
   reduced.addEventListener('change',()=>{if(reduced.matches)stopOrbit();sync();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;lastFrame=0;}else if(view==='3d'){scene?.draw();if(orbit&&!frame)frame=requestAnimationFrame(loop);}});
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(view==='3d')scene?.draw();}).observe(stage);else window.addEventListener('resize',()=>scene?.draw());
-  function render(input,time,id){rows=input;now=time;selected=id;refresh();}
+  function render(input,time,id,historical){rows=input;now=time;selected=id;gpsOnly=historical;refresh();}
   function setSounding(ids){if(active.length===ids.length&&active.every((id,i)=>id===ids[i]))return;active=ids;if(view==='3d')scene?.update(data());else flat.setSounding(ids);}
   function setTracks(value){tracks=value;flat.setTracks(value);if(view==='3d')scene?.setRail(value);else if(scene&&!value)scene.setRail(false);}
   function setStations(value){stations=value;flat.setStations(value);scene?.setStations(value);}

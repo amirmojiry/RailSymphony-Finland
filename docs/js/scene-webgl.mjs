@@ -1,10 +1,10 @@
 import {viewProjection,projectPoint,orbitCamera,geoPoint,pickTrain} from './scene-math.mjs';
 import {baseGeometry,trainGeometry,themeColors} from './scene-geometry.mjs';
-import {TRACKS_URL,TRACK_FRAME} from './atlas.mjs';
+import {TRACKS_URL,TRACK_FRAME,TRACK_HEIGHT} from './atlas.mjs';
 import {cities} from './geography.mjs';
 
-const VERT='attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uMatrix;varying vec3 vColor;void main(){gl_Position=uMatrix*vec4(aPosition,1.0);vColor=aColor;}';
-const FRAG='precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}';
+const VERT='attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uMatrix;uniform mediump float uPointSize;varying vec3 vColor;void main(){gl_Position=uMatrix*vec4(aPosition,1.0);gl_PointSize=uPointSize;vColor=aColor;}';
+const FRAG='precision mediump float;uniform float uPointSize;varying vec3 vColor;void main(){if(uPointSize>1.0&&distance(gl_PointCoord,vec2(.5))>.5)discard;gl_FragColor=vec4(vColor,1.0);}';
 const TVERT='attribute vec3 aPosition;attribute vec2 aUV;uniform mat4 uMatrix;varying vec2 vUV;void main(){gl_Position=uMatrix*vec4(aPosition,1.0);vUV=aUV;}';
 const TFRAG='precision mediump float;uniform sampler2D uMap;uniform vec3 uColor;varying vec2 vUV;void main(){vec4 c=texture2D(uMap,vUV);gl_FragColor=vec4(uColor,c.a*.75);}';
 function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const err=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(err);}return s;}
@@ -17,20 +17,21 @@ export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
   const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'low-power'});
   if(!gl)throw Error('WebGL unavailable');
   const colored=program(gl,VERT,FRAG),textured=program(gl,TVERT,TFRAG);
-  const locations={position:gl.getAttribLocation(colored,'aPosition'),color:gl.getAttribLocation(colored,'aColor'),matrix:gl.getUniformLocation(colored,'uMatrix')};
+  const locations={position:gl.getAttribLocation(colored,'aPosition'),color:gl.getAttribLocation(colored,'aColor'),matrix:gl.getUniformLocation(colored,'uMatrix'),pointSize:gl.getUniformLocation(colored,'uPointSize')};
   const texLocations={position:gl.getAttribLocation(textured,'aPosition'),uv:gl.getAttribLocation(textured,'aUV'),matrix:gl.getUniformLocation(textured,'uMatrix'),color:gl.getUniformLocation(textured,'uColor'),map:gl.getUniformLocation(textured,'uMap')};
-  const slots=Object.fromEntries(['baseTriangles','baseLines','trainTriangles','trainLines'].map(key=>[key,{buffer:gl.createBuffer(),data:null}]));
+  const slots=Object.fromEntries(['baseTriangles','baseLines','trainTriangles','trainLines','gpsDots','gpsHalos'].map(key=>[key,{buffer:gl.createBuffer(),data:null}]));
   const texBuffer=gl.createBuffer(),texture=gl.createTexture();
   const f=TRACK_FRAME,x=f.x-320,z=f.y-380,u=x+f.width,v=z+f.height;
-  gl.bindBuffer(gl.ARRAY_BUFFER,texBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([x,.45,z,0,0,u,.45,z,1,0,u,.45,v,1,1,x,.45,z,0,0,u,.45,v,1,1,x,.45,v,0,1]),gl.STATIC_DRAW);
+  const y=TRACK_HEIGHT;
+  gl.bindBuffer(gl.ARRAY_BUFFER,texBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([x,y,z,0,0,u,y,z,1,0,u,y,v,1,1,x,y,z,0,0,u,y,v,1,1,x,y,v,0,1]),gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-  let live=false,lost=false,rows=[],now=0,selected=null,active=new Set(),stations=new Map(),stationVisible=true,history=[],theme='night',camera=orbitCamera(),points=[],railWanted=false,railState='idle',railImage=null,railTimer=0,base=null,models=null,modelScale=null;
+  let live=false,lost=false,rows=[],now=0,selected=null,active=new Set(),stations=new Map(),stationVisible=true,history=[],theme='night',camera=orbitCamera(),points=[],railWanted=false,railState='idle',railImage=null,railTimer=0,base=null,models=null,modelScale=null,gpsOnly=false;
   const cityLabels=cities.map(([name,lon,lat])=>{const el=document.createElement('span');el.className='scene-city';el.textContent=name;labels.append(el);return {el,position:geoPoint(lon,lat,2)};});
   const selectedLabel=document.createElement('span');selectedLabel.className='scene-train-label';selectedLabel.hidden=true;labels.append(selectedLabel);
   function invalidate(){base=null;}
   function setRail(wanted){
     railWanted=wanted;
-    if(!wanted){onRailStatus('Rail layer hidden in 3D.');draw();return;}
+    if(!wanted){onRailStatus('Rail network hidden. Enable Rail network to show official tracks.');draw();return;}
     if(!live||lost)return;
     if(railState==='ready'||railState==='loading'){onRailStatus(railState==='ready'?'Official rail texture loaded.':'Loading official rail texture…');if(railState==='ready')draw();return;}
     railState='loading';onRailStatus('Loading official rail texture…');
@@ -53,9 +54,10 @@ export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
     img.onerror=fail;
     img.src=TRACKS_URL;
   }
-  function drawColor(data,kind,matrix,key){
+  function drawColor(data,kind,matrix,key,pointSize=1){
     if(!data.length)return;
     gl.useProgram(colored);gl.uniformMatrix4fv(locations.matrix,false,matrix);
+    gl.uniform1f(locations.pointSize,pointSize);
     const slot=slots[key];gl.bindBuffer(gl.ARRAY_BUFFER,slot.buffer);
     if(slot.data!==data){gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);slot.data=data;}
     gl.enableVertexAttribArray(locations.position);gl.enableVertexAttribArray(locations.color);
@@ -88,9 +90,16 @@ export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
     const matrix=new Float32Array(viewProjection(camera,w/h));
     base??=baseGeometry(theme,stations,stationVisible,history);
     drawColor(base.tris,gl.TRIANGLES,matrix,'baseTriangles');drawColor(base.lines,gl.LINES,matrix,'baseLines');drawRail(matrix);
-    const scale=Math.max(.45,1/camera.zoom);
-    if(!models||modelScale!==scale){models=trainGeometry(rows,now,selected,active,scale);modelScale=scale;}
+    const scale=gpsOnly?1:Math.max(.45,1/camera.zoom);
+    if(!models||modelScale!==scale){models=trainGeometry(rows,now,selected,active,scale,gpsOnly);modelScale=scale;}
     drawColor(models.tris,gl.TRIANGLES,matrix,'trainTriangles');drawColor(models.lines,gl.LINES,matrix,'trainLines');
+    if(gpsOnly){
+      // Keep ground-anchored observations visible over the station and route layers.
+      gl.disable(gl.DEPTH_TEST);
+      drawColor(models.halos,gl.POINTS,matrix,'gpsHalos',11*ratio);
+      drawColor(models.dots,gl.POINTS,matrix,'gpsDots',6*ratio);
+      gl.enable(gl.DEPTH_TEST);
+    }
     points=models.points.flatMap(p=>{const q=projectPoint(matrix,p.position);return q?[{...p,...q}]:[];});
     for(const city of cityLabels){const p=stationVisible?projectPoint(matrix,city.position):null;positionLabel(city.el,p);}
     const chosen=points.find(p=>p.id===selected);selectedLabel.textContent=chosen?.label??'';positionLabel(selectedLabel,chosen);
@@ -99,8 +108,8 @@ export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
   }
   function activate(value){live=value;if(live){setRail(railWanted);if(railWanted&&railState!=='ready')draw();}}
   function update(data,view){
-    if(rows!==data.rows||now!==data.now||selected!==data.selected||active.size!==data.active.length||data.active.some(id=>!active.has(id)))models=null;
-    rows=data.rows;now=data.now;selected=data.selected;active=new Set(data.active);
+    if(rows!==data.rows||now!==data.now||selected!==data.selected||gpsOnly!==data.gpsOnly||active.size!==data.active.length||data.active.some(id=>!active.has(id)))models=null;
+    rows=data.rows;now=data.now;selected=data.selected;active=new Set(data.active);gpsOnly=data.gpsOnly;
     if(view)camera=orbitCamera(view);draw();
   }
   function setCamera(value){camera=orbitCamera(value);draw();}
