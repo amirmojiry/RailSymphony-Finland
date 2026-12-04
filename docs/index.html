@@ -22,6 +22,7 @@
         <button id="live" aria-pressed="true">Live</button><button id="replay" aria-pressed="false">Replay</button><button id="demo" aria-pressed="false">Demo</button>
       </div>
       <button id="sound" class="primary" aria-pressed="false">Enable sound</button>
+      <button id="resume-sound" type="button" hidden>Resume sound</button>
       <label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="35"></label>
       <label>Soundscape <select id="style"><option value="ambient">Nordic ambient</option><option value="pulse">Rail pulse</option><option value="chamber">Midnight chamber</option></select></label>
       <label>Listen to <select id="scope"><option value="fleet">All moving trains</option><option value="selected">Selected train only</option></select></label>
@@ -60,7 +61,7 @@
         <section class="panel sound-panel">
           <p class="eyebrow">02 / THE SOUND</p><h2>Listen to the railway</h2>
           <div class="wave" id="wave" aria-hidden="true"></div>
-          <p class="subtle" id="sounding">No notes playing</p>
+          <p class="subtle" id="sounding">No notes scheduled</p>
           <p class="subtle" id="palette">Nordic ambient · soft melody, sustained harmony and low bass.</p>
           <p id="sound-note">Sound is off. Enable sound to hear original notes generated from train speeds and locations.</p>
           <dl class="mapping"><div><dt>Latitude</dt><dd>Pitch</dd></div><div><dt>Longitude</dt><dd>Stereo position</dd></div><div><dt>Speed</dt><dd>Note duration</dd></div><div><dt>Moving trains</dt><dd>Tempo &amp; counterpoint</dd></div></dl>
