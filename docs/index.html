@@ -19,7 +19,7 @@
   <main>
     <section class="toolbar" id="controls" aria-label="Experience controls">
       <div class="modes" role="group" aria-label="Data mode">
-        <button id="live" aria-pressed="true">Live</button><button id="replay" aria-pressed="false">Replay</button><button id="demo" aria-pressed="false">Demo</button>
+        <button id="live" aria-pressed="true">Live</button><button id="replay" aria-pressed="false">Replay</button><button id="national" aria-pressed="false">Time Machine</button><button id="demo" aria-pressed="false">Demo</button>
       </div>
       <button id="sound" class="primary" aria-pressed="false">Enable sound</button>
       <button id="resume-sound" type="button" hidden>Resume sound</button>
@@ -33,13 +33,33 @@
         <label>Train number<input id="number" type="number" min="1" max="99999" step="1" placeholder="42" required></label>
         <button type="submit" class="primary">Load journey</button>
       </form>
+      <div id="national-panel" hidden>
+        <p class="eyebrow">TIME MACHINE / A DAY ON THE RAILS</p>
+        <h2>Replay a whole Finnish calendar day</h2>
+        <p>Download daily GPS ZIPs from <a href="https://rata.digitraffic.fi/api/v1/train-locations/dumps/list.html" target="_blank" rel="noopener noreferrer">the official Digitraffic archive</a>, then choose them below. Files stay on this device. Archives are generally two days behind; include neighboring departure days if needed.</p>
+        <form id="national-form">
+          <label>Replay date (Finland)<input id="national-date" type="date" required></label>
+          <label>GPS archives (ZIP, JSON, GZIP)<input id="national-files" type="file" accept=".zip,.json,.gz" multiple required></label>
+          <label>Sample interval <select id="national-sampling"><option value="30">30 seconds (detail)</option><option value="60" selected>60 seconds (balanced)</option><option value="120">120 seconds (small)</option></select></label>
+          <button type="submit" class="primary" id="national-import">Import day</button>
+          <button type="button" id="national-cancel" hidden>Cancel import</button>
+          <button type="button" id="national-demo">Try synthetic day</button>
+        </form>
+        <p id="national-progress" class="subtle" role="status">No archive loaded. Up to four files / 256 MiB combined; no upload.</p>
+        <div id="national-summary" hidden>
+          <p id="national-stats"></p>
+          <div id="national-chart" class="day-chart" role="img" aria-label="Sample-bearing train identities by hour"></div>
+          <p class="subtle" id="national-coverage">Hourly chart counts distinct train identities with retained observations, not simultaneous trains.</p>
+          <button type="button" id="national-types" hidden>Load official train types</button><span id="national-type-status" class="subtle"></span>
+        </div>
+      </div>
       <div class="playback" id="playback" hidden>
         <button id="play" aria-pressed="false">Play</button>
-        <label>Speed <select id="rate"><option value="10">10×</option><option value="60" selected>60×</option><option value="240">240×</option></select></label>
-        <label class="scrub">Journey time <input id="seek" type="range" min="0" max="1000" value="0"></label>
+        <label>Speed <select id="rate"><option value="10">10×</option><option value="60" selected>60×</option><option value="240">240×</option><option value="720">720×</option><option value="span60">Full span in 60 s</option></select></label>
+        <label class="scrub">Journey time <input id="seek" type="range" min="0" max="10000" value="0"></label>
         <output id="replay-time">—</output>
       </div>
-      <p class="subtle">Historical GPS samples only; no movement is invented between points. Gaps remain visible.</p>
+      <p class="subtle">Historical replay uses the most recent observed sample at or before the replay time. Imported days may be incomplete and downsampled; synthetic days are explicitly fictional. No GPS positions are invented between imported observations.</p>
     </section>
     <section class="metrics" aria-label="Rail statistics">
       <article><span>GPS-reporting trains</span><strong id="count">—</strong><small>Recent samples, not all scheduled trains</small></article>

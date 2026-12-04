@@ -40,3 +40,14 @@
 .scene-rail-status{pointer-events:none;position:absolute;bottom:.6rem;left:.7rem;right:.7rem;font-size:.72rem;color:white;text-shadow:0 1px 4px #000;background:#10202bbf;padding:.35rem .5rem;border-radius:.4rem;width:fit-content;max-width:calc(100% - 1.4rem)}
 .workspace.cinema{grid-template-columns:1fr}.workspace.cinema #scene-canvas{height:clamp(420px,80vh,950px)}.workspace.cinema .sidebar{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 @media(max-width:600px){.scene-city{font-size:.6rem}.scene-controls .map-buttons button{padding:.35rem .5rem}.scene-overlay{font-size:.57rem}}
+
+/* Whole-day replay controls and observation coverage (not a traffic census). */
+#national-panel h2{margin:.25rem 0 .6rem}#national-panel p{max-width:90ch}
+#national-form{align-items:flex-end;flex-wrap:wrap}
+#national-files{max-width:min(100%,290px);min-width:0}
+#national-form label{min-width:0}
+#national-summary{margin-top:.7rem;border-top:1px solid var(--line);padding-top:.6rem}
+.day-chart{display:flex;align-items:flex-end;gap:3px;height:76px;padding:4px 0;border-bottom:1px solid var(--line);margin:.6rem 0}
+.day-chart span{flex:1;background:var(--accent);opacity:.7;min-width:0;border-radius:2px 2px 0 0}
+#national-type-status{margin-left:.5rem}
+@media(max-width:600px){#national-form{display:grid;grid-template-columns:1fr}#national-files{max-width:100%}.day-chart{height:56px;gap:2px}}

@@ -4,12 +4,12 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.4 — Mini Finland 3D
+## Current release: 0.5 — Time Machine
 
 - Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional official generalized railway network.
 - Visual rings show recently scheduled music notes; official train category shapes original synth timbre and register.
 - Original Nordic ambient, Rail pulse and Midnight chamber synthesis; lead, bass, harmony and counterpoint, fleet or single-train focus, user-initiated sound, volume and stereo positioning.
-- Replay a single train by Finnish departure date and train number; playback speed and timeline controls.
+- Replay a single train, or import a whole Finnish calendar day of GPS observations from daily ZIP/JSON/gzip files (locally in a worker). Includes day overview, synchronized 2D/3D/audio, 60-second full-span playback, optional historical train types, and an explicitly synthetic whole-day demo.
 - Explicit synthetic demo for offline development or API outages; never substituted for live data.
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
 
@@ -40,3 +40,6 @@ Read [AGENTS.md](AGENTS.md), [SKILLS.md](SKILLS.md) and [development guide](guid
 Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/), license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GPS data is validated, filtered, projected and sonified. See [data contract](guides/DATA.md). Map: Natural Earth public domain; see [terms](https://www.naturalearthdata.com/about/terms-of-use/). Generalized rail network: Väylävirasto, [WMS](https://avoinapi.vaylapilvi.fi/vaylatiedot/ows), CC BY 4.0 (recolored and scaled). Original procedural audio; no samples, borrowed recordings or source code from Mini Tokyo 3D or Train Jazz. They are inspiration, not dependencies.
 
 Source code licensing is not specified yet; public repository visibility alone does not grant an open-source license. Maintainer to choose.
+
+## Time Machine
+Open [Time Machine](https://amirmojiry.github.io/RailSymphony-Finland/?mode=timemachine) or [synthetic 3D day](https://amirmojiry.github.io/RailSymphony-Finland/?mode=timemachine&demo=1&view=3d). Download one or more GPS ZIPs from the [official archive list](https://rata.digitraffic.fi/api/v1/train-locations/dumps/list.html), select the Finnish calendar date and import. No file uploads, no automatic archive downloads. See [TIME_MACHINE.md](guides/TIME_MACHINE.md) for limits, date semantics, optional historical types, and limitations.

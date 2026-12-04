@@ -35,3 +35,5 @@ CI runs a small HTML harness against the static site in installed headless Chrom
 For 0.4, run Demo and switch 2D/3D, select/follow a train, orbit/tilt/zoom, change day/night, switch Cinema, simulate context loss and verify 2D fallback. Verify GPU output and actual 3D WMS CORS on Pages separately. Check reduced-motion and mobile touch manually. The existing CI job uses Chrome's SwiftShader software WebGL to run the deterministic browser smoke; no browser downloads.
 
 The Chrome smoke has a bounded 50-second wall-clock timeout (including software GPU startup), a smaller viewport, and 5 seconds of virtual time. The job still has a three-minute upper bound; no new runner or scheduled job. The longer timeout is a ceiling, not a deliberate delay.
+
+Time Machine tests use generated JSON/ZIP/gzip fixtures (no live requests). Browser smoke includes whole-day synthetic seek/play/pause and a local archive import through the module worker. Manually import a real official archive and adjacent day, check DST, progress/cancel, memory and metadata on desktop/mobile. Do not claim real archive coverage from fixture tests.
