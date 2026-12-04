@@ -87,7 +87,7 @@
     <div class="workspace" id="workspace">
       <section class="panel map-panel" aria-label="Finland train map">
         <div class="section-head"><div><p class="eyebrow">01 / THE MOVEMENT</p><h2 id="map-title">Live rail activity</h2></div><div class="legend"><span><i class="moving"></i>Moving</span><span><i class="stopped"></i>Still</span><span><i class="stale"></i>Old</span><span><i class="sounding"></i>Scheduled note</span></div></div>
-        <div class="scene-switch" role="group" aria-label="Map view"><button type="button" id="view-2d" aria-pressed="true">2D atlas</button><button type="button" id="view-3d" aria-pressed="false">3D Mini Finland</button><span id="scene-message" class="subtle" role="status">Choose a perspective view or the lightweight atlas.</span></div>
+        <div class="scene-switch" role="group" aria-label="Map view"><button type="button" id="view-2d" aria-pressed="true">Atlas &amp; globe</button><button type="button" id="view-3d" aria-pressed="false">3D Mini Finland</button><button type="button" id="map-world">World map</button><span id="scene-message" class="subtle" role="status">Atlas and globe</span></div>
         <div class="map-tools" aria-label="Map controls">
           <div class="map-buttons" id="flat-controls" role="group" aria-label="Zoom and pan">
             <button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button>
@@ -97,6 +97,7 @@
           <button type="button" id="follow" aria-pressed="false" disabled>Follow selected</button>
           <label><input id="show-tracks" type="checkbox" checked> Rail network</label>
           <label><input id="show-stations" type="checkbox" checked> Stations</label>
+          <label id="aerial-toggle"><input id="show-aerial" type="checkbox" checked> Aerial detail</label>
         </div>
         <div id="scene-controls" class="scene-controls" hidden aria-label="3D camera controls">
           <div class="map-buttons" role="group" aria-label="3D camera"><button type="button" id="scene-left" aria-label="Rotate left">↶</button><button type="button" id="scene-right" aria-label="Rotate right">↷</button><button type="button" id="scene-tilt-up" aria-label="Tilt higher">↑</button><button type="button" id="scene-tilt-down" aria-label="Tilt lower">↓</button><button type="button" id="scene-zoom-in" aria-label="3D zoom in">+</button><button type="button" id="scene-zoom-out" aria-label="3D zoom out">−</button><button type="button" id="scene-reset">Reset</button><output id="scene-zoom">1×</output></div>
@@ -104,17 +105,25 @@
         </div>
         <div id="scene-stage" class="scene-stage" hidden>
           <canvas id="scene-canvas" tabindex="0" aria-label="Perspective railway map. Drag or use arrows to rotate; Shift and arrows to pan; plus and minus to zoom. Select trains using the accessible list."></canvas><div id="scene-labels" aria-hidden="true"></div>
-          <div class="scene-overlay"><span>MINI FINLAND / 3D</span><span>GPS · symbolic trains</span></div>
+          <div class="scene-overlay"><span>MINI FINLAND / 3D</span><span>GPS observations</span></div>
           <p id="scene-rail-status" class="scene-rail-status" role="status">Rail texture not loaded.</p>
         </div>
-        <svg id="map" viewBox="0 0 640 760" tabindex="0" role="group" aria-label="Map of Finland and GPS-reporting trains; plus and minus to zoom, arrows to pan">
+        <svg id="map" viewBox="0 0 640 760" tabindex="0" role="group" aria-label="Atlas and globe with GPS-reporting trains; plus and minus to zoom, arrows to pan or rotate">
           <defs><radialGradient id="sea"><stop stop-color="#203446"/><stop offset="1" stop-color="#101c29"/></radialGradient></defs>
           <rect width="640" height="760" rx="20" fill="url(#sea)"/>
           <g id="grid" aria-hidden="true"></g><g id="land" aria-hidden="true"></g><g id="rail-layer" aria-hidden="true"></g><g id="stations" aria-hidden="true"></g><g id="official-stations" aria-hidden="true"></g><g id="route" aria-hidden="true"></g><g id="markers"></g>
         </svg>
+        <p id="map-scale" class="subtle"></p>
+        <p id="aerial-status" class="subtle" role="status" hidden></p>
+        <p id="scene-aerial-status" class="subtle" role="status" hidden></p>
         <p id="track-status" class="subtle" role="status">Rail network layer not loaded.</p>
         <p id="station-status" class="subtle">Station metadata not loaded yet.</p>
         <p id="map-note" class="subtle">Replay dots show sampled GPS positions. In single-train replay, the green line connects observations. Enable Rail network to see the official mapped tracks. Live 3D train models are symbolic.</p>
+        <div class="map-weather">
+          <div class="map-weather-head"><h3>Weather observations</h3><button type="button" id="load-weather">Load weather</button></div>
+          <p id="weather-status" class="subtle" role="status">Load observations for the selected train or map area.</p>
+          <p class="subtle"><a href="https://en.ilmatieteenlaitos.fi/open-data">Finnish Meteorological Institute</a> · CC BY 4.0</p>
+        </div>
       </section>
       <aside class="sidebar">
         <section class="panel sound-panel">
@@ -152,6 +161,7 @@
       <p>RailSymphony transforms GPS observations into an original, browser-generated soundscape. It is an independent art and open-data experiment, inspired by live transport visualisation and data sonification. It is not a journey planner or a safety system. Some trains do not report GPS, and observations may arrive late.</p>
       <p>Source: <a href="https://www.digitraffic.fi/en/railway-traffic/">Fintraffic / digitraffic.fi</a>, license <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: validated, filtered, projected and sonified GPS data. Map outline: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain). Rail network: <a href="https://avoinapi.vaylapilvi.fi/vaylatiedot/ows">Väylävirasto / Finnish Transport Infrastructure Agency</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (detailed WMS layer, recolored and scaled). <a href="https://github.com/amirmojiry/RailSymphony-Finland">Source &amp; documentation</a>.</p>
       <p class="subtle">No accounts, trackers, location permissions or audio uploads. The live feed is fetched directly from Fintraffic. The optional official rail image is requested directly from Väylävirasto. Demo observations are explicitly synthetic.</p>
+      <p class="subtle">Aerial photography: <a href="https://www.maanmittauslaitos.fi/en/maps-and-spatial-data/datasets-and-interfaces/product-descriptions/orthophotos">National Land Survey of Finland</a>, CC BY 4.0, served by <a href="https://kartat.kapsi.fi/">Kapsi</a>. Aerial images and weather may depict different dates.</p>
     </section>
   </main>
   <footer>RailSymphony Finland · an independent open-data project</footer>

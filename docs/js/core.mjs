@@ -11,6 +11,10 @@ export function project(lon, lat) {
   const {west,south,east,north}=MAP_BOUNDS,{x,y,width,height}=MAP_FRAME;
   return [x+(lon-west)*(width/(east-west)),y+(north-lat)*(height/(north-south))];
 }
+export function unproject(x,y){
+  const {west,south,east,north}=MAP_BOUNDS,frame=MAP_FRAME;
+  return [west+(x-frame.x)*(east-west)/frame.width,north-(y-frame.y)*(north-south)/frame.height];
+}
 export function localDate(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone: HELSINKI, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(now);
   return ['year','month','day'].map(k => parts.find(p => p.type === k).value).join('-');

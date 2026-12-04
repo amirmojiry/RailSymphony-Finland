@@ -59,3 +59,15 @@
 .video-export progress{display:block;width:min(100%,36rem);margin-top:.75rem;accent-color:var(--accent)}
 .video-download{display:inline-block;margin-top:.7rem;font-weight:650}
 #video-preview,.video-capture{display:block;width:auto;max-width:100%;height:auto;max-height:70vh;margin-top:.7rem;background:#0a1422;border-radius:.65rem}
+
+#map.world-context #land path{fill:#4a987f;stroke:#9ae8c7;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.world-image,.globe-layer,.aerial-image,.world-label{pointer-events:none}
+.world-label{fill:#e2fff0;font-size:15px;font-weight:650;paint-order:stroke;stroke:#112636;stroke-width:3px;stroke-linejoin:round}
+.earth-canvas{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 18px #76ced95c;background:#102e48}
+#map.globe-context{touch-action:none;cursor:grab}
+#map.globe-context:active{cursor:grabbing}
+.globe-finland{fill:#9eeecb;stroke:#163949;stroke-width:2}
+#map.local-context #land path,#map.local-context #route path{vector-effect:non-scaling-stroke;stroke-width:2px}
+.map-weather{margin-top:.9rem;padding-top:.7rem;border-top:1px solid var(--line)}
+.map-weather-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.map-weather-head h3{margin:0;font-size:1rem}

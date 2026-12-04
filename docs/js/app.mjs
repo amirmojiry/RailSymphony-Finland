@@ -4,6 +4,7 @@ import {shiftDate,validDate,rowsAt,demoDay,replayTime,spanSpeed,advanceClock} fr
 import {createAudio} from './audio.mjs';
 import {shouldPollLive,shouldPauseReplay} from './playback-policy.mjs';
 import {bindVideoPanel} from './replay-video-panel.mjs';
+import {bindWeather} from './weather.mjs';
 import {METADATA_URL,STATIONS_URL,METADATA_INTERVAL,METADATA_MAX_AGE,normalizeMetadata,normalizeStations,metadataAt,enrichRows,latestActual,trainLabel,stationLabel,GROUP_LABELS} from './metadata.mjs';
 const $=id=>document.getElementById(id);
 let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
@@ -11,6 +12,15 @@ let metadata=new Map(),stationIndex=new Map(),metadataUpdated=0,metadataNext=0,s
 let day=null,archiveWorker=null,nationalTypes=new Map(),nationalTypesRequest=null,playbackRate=60;
 const map=createSceneMap(selectTrain);
 const historical=()=>mode==='replay'||mode==='national';
+const weather=bindWeather(()=>{
+  if(mode==='demo'||day?.synthetic||(historical()&&!range()))return null;
+  const ms=historical()?simulatedTime():Date.now();
+  const chosen=(historical()?snapshot(ms):rows).find(row=>row.id===selected&&classify(row,ms)!=='expired');
+  if(chosen)return {lon:chosen.lon,lat:chosen.lat,ms,label:'train '+chosen.train};
+  const [lon,lat]=map.center();
+  if(lon>=18&&lon<=33&&lat>=59&&lat<=71)return {lon,lat,ms,label:'the map center'};
+  return {lon:24.94,lat:60.17,ms,label:'Helsinki'};
+});
 function range(){return mode==='national'&&day?{start:day.start,end:day.end-1}:mode==='replay'&&history.length?{start:history[0].ms,end:history.at(-1).ms}:null;}
 function journeySnapshot(journey,time){const r=atTime(journey,time);return r&&time-r.ms<=MAX_AGE_MS?[r]:[];}
 function snapshot(time){return mode==='national'?rowsAt(day,time):journeySnapshot(history,time);}
@@ -42,7 +52,8 @@ function infoFor(id){return mode==='live'?metadataAt(metadata,metadataUpdated,Da
 function richRows(input,wall){if(mode==='national')return nationalRows(input,nationalTypes);return mode==='live'?enrichRows(input,metadata,metadataUpdated,wall):input;}
 $('show-tracks').addEventListener('change',()=>map.setTracks($('show-tracks').checked));
 $('show-stations').addEventListener('change',()=>map.setStationVisibility($('show-stations').checked));
-function selectTrain(id){selected=id;render(true);if($('scope').value==='selected')audio.reset();}
+$('show-aerial').addEventListener('change',()=>map.setAerial($('show-aerial').checked));
+function selectTrain(id){if(id!==selected)weather.reset();selected=id;render(true);if($('scope').value==='selected')audio.reset();}
 const status=(text,state='')=>{$('status').textContent=text;$('status').dataset.state=state;};
 const now=()=>historical()?cursor:Date.now();
 const bars=Array.from({length:36},()=>document.createElement('span'));$('wave').append(...bars);
@@ -125,7 +136,7 @@ function render(force=false){
 $('search').addEventListener('input',()=>render(true));$('filter').addEventListener('change',()=>render(true));$('category-filter').addEventListener('change',()=>render(true));
 function cancelFetch(){request?.abort();request=null;}
 async function getJson(url, signal){
-  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.6'},credentials:'omit',signal});
+  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.7'},credentials:'omit',signal});
   if(!response.ok){const e=new Error('HTTP '+response.status);e.status=response.status;e.retryAfter=response.headers.get('Retry-After');throw e;}
   return response.json();
 }
@@ -192,6 +203,7 @@ function cancelArchive(){
 }
 function cancelNationalTypes(){nationalTypesRequest?.abort();nationalTypesRequest=null;nationalTypes=new Map();}
 function resetNational(){
+  weather.reset();
   video.setAvailable(false);
   stopPlayback();stopSound();cancelArchive();cancelNationalTypes();day=null;rows=[];cursor=0;selected=null;lastListKey='';$('category-filter').value='all';$('search').value='';$('filter').value='all';
   $('playback').hidden=true;$('national-summary').hidden=true;$('national-type-status').textContent='';map.track([]);map.reset();render(true);
@@ -257,6 +269,7 @@ $('national-types').addEventListener('click',async()=>{
   }finally{clearTimeout(timeout);if(nationalTypesRequest===controller){nationalTypesRequest=null;}}
 });
 function switchMode(next){
+  weather.reset();
   video.setAvailable(false);
   ++epoch;cancelFetch();cancelMetadata();cancelArchive();cancelNationalTypes();clearTimeout(pollTimer);stopPlayback();stopSound();
   mode=next;rows=[];history=[];day=null;cursor=0;selected=null;ready=false;lastSuccess=0;failures=0;lastListKey='';
@@ -275,7 +288,7 @@ $('history-form').addEventListener('submit',async e=>{
   e.preventDefault();if(mode!=='replay'||request)return;
   const date=$('date').value,train=Number($('number').value);let url;
   try{url=historyPath(date,train);if(date>localDate())throw new Error('Choose today or an earlier date.');}catch(err){status(err.message,'error');return;}
-  video.setAvailable(false);stopPlayback();stopSound();history=[];rows=[];selected=null;map.track([]);$('playback').hidden=true;render(true);
+  weather.reset();video.setAvailable(false);stopPlayback();stopSound();history=[];rows=[];selected=null;map.track([]);$('playback').hidden=true;render(true);
   const token=epoch,controller=new AbortController();request=controller;
   const timeout=setTimeout(()=>controller.abort(),15_000);status('Loading historical GPS…');
   try{
@@ -312,7 +325,9 @@ setInterval(()=>{if(document.hidden)return;if(mode==='demo')rows=demoRows(Date.n
 const params=new URLSearchParams(location.search);
 const initialMode=params.get('mode')==='demo'?'demo':params.get('mode')==='timemachine'?'national':'live';
 if(initialMode==='demo'||initialMode==='national'||params.get('tracks')==='off')$('show-tracks').checked=false;
+if(initialMode==='demo'||(initialMode==='national'&&params.get('demo')==='1'))$('show-aerial').checked=false;
 map.setTracks($('show-tracks').checked);map.setStationVisibility($('show-stations').checked);
+map.setAerial($('show-aerial').checked);
 switchMode(initialMode);
 if(initialMode==='national'&&params.get('demo')==='1')loadDemoDay();
 if(params.get('view')==='3d')map.changeView('3d');
