@@ -49,13 +49,24 @@
     </section>
     <div class="workspace">
       <section class="panel map-panel" aria-label="Finland train map">
-        <div class="section-head"><div><p class="eyebrow">01 / THE MOVEMENT</p><h2 id="map-title">Live rail activity</h2></div><div class="legend"><span><i class="moving"></i>Moving</span><span><i class="stopped"></i>Still</span><span><i class="stale"></i>Old</span></div></div>
-        <svg id="map" viewBox="0 0 640 760" role="group" aria-label="Map of Finland and GPS-reporting trains">
+        <div class="section-head"><div><p class="eyebrow">01 / THE MOVEMENT</p><h2 id="map-title">Live rail activity</h2></div><div class="legend"><span><i class="moving"></i>Moving</span><span><i class="stopped"></i>Still</span><span><i class="stale"></i>Old</span><span><i class="sounding"></i>Scheduled note</span></div></div>
+        <div class="map-tools" aria-label="Map controls">
+          <div class="map-buttons" role="group" aria-label="Zoom and pan">
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="pan-left" aria-label="Pan left">←</button><button type="button" id="pan-up" aria-label="Pan up">↑</button><button type="button" id="pan-down" aria-label="Pan down">↓</button><button type="button" id="pan-right" aria-label="Pan right">→</button>
+            <button type="button" id="map-reset">Reset</button><output id="zoom-level" aria-label="Map zoom">1×</output>
+          </div>
+          <button type="button" id="follow" aria-pressed="false" disabled>Follow selected</button>
+          <label><input id="show-tracks" type="checkbox" checked> Rail network</label>
+          <label><input id="show-stations" type="checkbox" checked> Stations</label>
+        </div>
+        <svg id="map" viewBox="0 0 640 760" tabindex="0" role="group" aria-label="Map of Finland and GPS-reporting trains; plus and minus to zoom, arrows to pan">
           <defs><radialGradient id="sea"><stop stop-color="#203446"/><stop offset="1" stop-color="#101c29"/></radialGradient></defs>
           <rect width="640" height="760" rx="20" fill="url(#sea)"/>
-          <g id="grid" aria-hidden="true"></g><g id="land" aria-hidden="true"></g><g id="stations" aria-hidden="true"></g><g id="route" aria-hidden="true"></g><g id="markers"></g>
+          <g id="grid" aria-hidden="true"></g><g id="land" aria-hidden="true"></g><g id="rail-layer" aria-hidden="true"></g><g id="stations" aria-hidden="true"></g><g id="official-stations" aria-hidden="true"></g><g id="route" aria-hidden="true"></g><g id="markers"></g>
         </svg>
-        <p id="map-note" class="subtle">Positions update from GPS observations. Outlines and city labels are simplified; not a navigation map.</p>
+        <p id="track-status" class="subtle" role="status">Rail network layer not loaded.</p>
+        <p id="map-note" class="subtle">GPS observations, not a navigation map. Rail network is a generalized official layer; station dots appear when metadata is available. Use +/−, arrows, or drag at higher zoom.</p>
       </section>
       <aside class="sidebar">
         <section class="panel sound-panel">
@@ -64,16 +75,24 @@
           <p class="subtle" id="sounding">No notes scheduled</p>
           <p class="subtle" id="palette">Nordic ambient · soft melody, sustained harmony and low bass.</p>
           <p id="sound-note">Sound is off. Enable sound to hear original notes generated from train speeds and locations.</p>
-          <dl class="mapping"><div><dt>Latitude</dt><dd>Pitch</dd></div><div><dt>Longitude</dt><dd>Stereo position</dd></div><div><dt>Speed</dt><dd>Note duration</dd></div><div><dt>Moving trains</dt><dd>Tempo &amp; counterpoint</dd></div></dl>
+          <dl class="mapping"><div><dt>Latitude</dt><dd>Pitch</dd></div><div><dt>Longitude</dt><dd>Stereo position</dd></div><div><dt>Speed</dt><dd>Note duration</dd></div><div><dt>Moving trains</dt><dd>Tempo &amp; counterpoint</dd></div><div><dt>Train type</dt><dd>Synth timbre &amp; register</dd></div></dl>
         </section>
         <section class="panel detail-panel" aria-live="polite">
           <p class="eyebrow">03 / A CLOSER LOOK</p><h2 id="detail-title">Select a train</h2>
           <p id="detail">Choose a marker or a train in the list to inspect its latest observation.</p>
+          <dl class="train-info" id="train-info" hidden>
+            <div><dt>Category</dt><dd id="train-category">—</dd></div>
+            <div><dt>Scheduled route</dt><dd id="train-route">—</dd></div>
+            <div><dt>Last actual delay</dt><dd id="train-delay">—</dd></div>
+            <div><dt>Reported at</dt><dd id="train-delay-at">—</dd></div>
+          </dl>
+          <p class="subtle" id="metadata-status">Live timetable metadata loads separately from GPS.</p>
         </section>
         <section class="panel list-panel">
           <div class="section-head"><div><p class="eyebrow">04 / THE TRAINS</p><h2>Observations</h2></div></div>
           <label for="search">Find train number</label><input id="search" type="search" placeholder="e.g. 42" autocomplete="off">
           <label for="filter">Show</label><select id="filter"><option value="all">All observations</option><option value="moving">Fresh moving</option><option value="stopped">Fresh stationary</option><option value="stale">Old GPS</option></select>
+          <label for="category-filter">Train type</label><select id="category-filter"><option value="all">All types</option><option value="intercity">InterCity</option><option value="pendolino">Pendolino</option><option value="commuter">Commuter</option><option value="freight">Freight</option><option value="long-distance">Other long-distance</option><option value="unknown">Other / unknown</option></select>
           <p id="list-count" class="subtle">Waiting for observations…</p>
           <div id="trains" class="train-list" role="group" aria-label="Train list"></div>
         </section>
@@ -82,8 +101,8 @@
     <section class="panel about">
       <p class="eyebrow">ABOUT THIS EXPERIMENT</p><h2>A country that plays itself.</h2>
       <p>RailSymphony transforms GPS observations into an original, browser-generated soundscape. It is an independent art and open-data experiment, inspired by live transport visualisation and data sonification. It is not a journey planner or a safety system. Some trains do not report GPS, and observations may arrive late.</p>
-      <p>Source: <a href="https://www.digitraffic.fi/en/railway-traffic/">Fintraffic / digitraffic.fi</a>, license <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: validated, filtered, projected and sonified GPS data. Map outline: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain). <a href="https://github.com/amirmojiry/RailSymphony-Finland">Source &amp; documentation</a>.</p>
-      <p class="subtle">No accounts, trackers, location permissions or audio uploads. The live feed is fetched directly from Fintraffic. Demo observations are explicitly synthetic.</p>
+      <p>Source: <a href="https://www.digitraffic.fi/en/railway-traffic/">Fintraffic / digitraffic.fi</a>, license <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: validated, filtered, projected and sonified GPS data. Map outline: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain). Rail network: <a href="https://avoinapi.vaylapilvi.fi/vaylatiedot/ows">Väylävirasto / Finnish Transport Infrastructure Agency</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (generalized WMS layer, recolored and scaled). <a href="https://github.com/amirmojiry/RailSymphony-Finland">Source &amp; documentation</a>.</p>
+      <p class="subtle">No accounts, trackers, location permissions or audio uploads. The live feed is fetched directly from Fintraffic. The optional official rail image is requested directly from Väylävirasto. Demo observations are explicitly synthetic.</p>
     </section>
   </main>
   <footer>RailSymphony Finland · an independent open-data project</footer>

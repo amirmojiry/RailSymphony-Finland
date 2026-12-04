@@ -4,3 +4,23 @@
 #map.replaying .marker{transition:none}
 
 #sounding{min-height:2.4em;overflow-wrap:anywhere;color:var(--accent);font-variant-numeric:tabular-nums}#palette{border-top:1px solid var(--line);padding-top:.6rem}
+
+/* Rail Atlas controls and layers. */
+.map-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-bottom:.75rem}
+.map-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+.map-buttons button{padding:.35rem .65rem;min-width:42px}
+.map-tools label{display:flex;gap:.3rem;align-items:center;white-space:nowrap}
+.map-tools input[type=checkbox]{accent-color:var(--accent);min-height:0;width:17px;height:17px}
+#zoom-level{font-size:.8rem;color:var(--muted);min-width:2.6rem;text-align:center}
+#map.zoomed{cursor:grab;touch-action:none}#map.zoomed:active{cursor:grabbing}
+.rail-image{filter:brightness(0) invert(1);opacity:.37;pointer-events:none}
+#official-stations{pointer-events:none}#official-stations circle{fill:#acc7db;opacity:.7;r:calc(1.9px * var(--map-inverse-zoom,1))}
+#official-stations text{display:none;fill:#d7e3ed;font-size:calc(10px * var(--map-inverse-zoom,1));paint-order:stroke;stroke:#142331;stroke-width:calc(2px * var(--map-inverse-zoom,1))}
+#map.station-labels #official-stations text{display:block}
+#map.zoomed #stations text{display:none}
+#map.zoomed #stations circle{r:calc(2px * var(--map-inverse-zoom,1))}
+.note-ring{fill:none;stroke:#fff;stroke-width:1.5;opacity:0}
+.marker.sounding .note-ring{opacity:1}.legend .sounding{background:transparent;border:1.5px solid white}
+.train-info{font-size:.8rem;margin:.75rem 0 0}.train-info div{display:grid;grid-template-columns:6.5rem 1fr;gap:.5rem;padding:.4rem 0;border-top:1px solid var(--line)}
+.train-info dt{color:var(--muted)}.train-info dd{margin:0;overflow-wrap:anywhere}
+#metadata-status{line-height:1.45}
