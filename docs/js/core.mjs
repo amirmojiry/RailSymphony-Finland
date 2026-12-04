@@ -6,7 +6,7 @@ export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const API = 'https://rata.digitraffic.fi/api/v1/train-locations';
 export const HELSINKI = 'Europe/Helsinki';
 export function project(lon, lat) {
-  return [32 + (lon - 18.5) * 41, 28 + (70.5 - lat) * 65];
+  return [24 + (lon - 18) * (592 / 15), 24 + (71 - lat) * (712 / 12)];
 }
 export function localDate(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone: HELSINKI, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(now);

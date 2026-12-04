@@ -15,3 +15,5 @@ test('Finnish departure date handles midnight',()=>assert.equal(localDate(new Da
 test('backoff and retry-after',()=>{assert.equal(retryDelay(1,null,t),40000);assert.equal(retryDelay(20,null,t),300000);assert.equal(retryDelay(1,'120',t),120000);});
 test('pitch, pan and envelopes are bounded and deterministic',()=>{const a=noteFor(row);assert.deepEqual(a,noteFor(row));assert.ok(a.frequency>0&&Math.abs(a.pan)<=.9&&a.duration>0);assert.notEqual(noteFor(row,'pulse').frequency,a.frequency);});
 test('projection and demo stay within map and explicit IDs',()=>{const [x,y]=project(24.94,60.17);assert.ok(x>0&&x<640&&y>0&&y<760);assert.ok(demoRows(t).every(r=>r.id.startsWith('demo/')&&r.ms===t));});
+
+test('all accepted coordinate bounds fit the map viewport',()=>{for(const lon of [18,33])for(const lat of [59,71]){const [x,y]=project(lon,lat);assert.ok(x>=24&&x<=616&&y>=24&&y<=736);}});

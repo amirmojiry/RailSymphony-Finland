@@ -2,7 +2,7 @@ import {API,POLL_MS,FRESH_MS,MAX_AGE_MS,normalize,latest,classify,summarize,hist
 import {createMap} from './map.mjs';
 import {createAudio} from './audio.mjs';
 const $=id=>document.getElementById(id);
-let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,lastPoll=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
+let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
 const map=createMap(id=>{selected=id;render(true);});
 const status=(text,state='')=>{$('status').textContent=text;$('status').dataset.state=state;};
 const now=()=>mode==='replay'?cursor:Date.now();
@@ -51,23 +51,26 @@ async function get(url, signal){
   if(raw.length&&!data.length)throw new Error('Unexpected GPS data format');
   return data;
 }
-function schedule(delay=POLL_MS){clearTimeout(pollTimer);if(mode==='live'&&!document.hidden)pollTimer=setTimeout(poll,Math.max(0,delay));}
+function schedule(){clearTimeout(pollTimer);if(mode==='live'&&!document.hidden&&!request)pollTimer=setTimeout(poll,Math.max(0,nextPollAt-Date.now()));}
 async function poll(){
   if(mode!=='live'||document.hidden||request)return;
-  const token=epoch,controller=new AbortController();request=controller;lastPoll=Date.now();
+  if(Date.now()<nextPollAt){schedule();return;}
+  nextPollAt=Date.now()+POLL_MS;
+  const token=epoch,controller=new AbortController();request=controller;
   const timeout=setTimeout(()=>controller.abort(),10_000);let delay=POLL_MS;
   try{
     const data=await get(API+'/latest',controller.signal);
-    if(token!==epoch||mode!=='live')return;
+    if(token!==epoch||mode!=='live'||request!==controller||document.hidden)return;
     rows=latest(data);lastSuccess=Date.now();ready=true;failures=0;
     status('Live GPS · refreshed '+formatTime(lastSuccess).split(', ').at(-1)+' Finnish time','live');render();
   }catch(e){
-    if(token!==epoch||mode!=='live'||document.hidden)return;
+    if(token!==epoch||mode!=='live'||request!==controller||document.hidden)return;
     ready=false;failures++;delay=retryDelay(failures,e.retryAfter);
     status('Feed unavailable · '+(rows.length?'last observations retained':'no live observations')+' · retrying','error');render();
-  }finally{clearTimeout(timeout);if(request===controller)request=null;if(token===epoch&&mode==='live')schedule(delay);}
+  }finally{clearTimeout(timeout);if(request===controller){request=null;if(token===epoch&&mode==='live'){nextPollAt=Date.now()+delay;schedule();}}}
 }
 function stopPlayback(){
+  if(playing&&audio.enabled)stopSound();
   playing=false;clearInterval(playTimer);playTimer=null;$('play').textContent='Play';$('play').setAttribute('aria-pressed','false');
 }
 function replayFrame(){
@@ -82,10 +85,10 @@ function replayFrame(){
 }
 function switchMode(next){
   ++epoch;cancelFetch();clearTimeout(pollTimer);stopPlayback();stopSound();
-  mode=next;rows=[];history=[];selected=null;ready=false;lastSuccess=0;lastPoll=0;failures=0;lastListKey='';
+  mode=next;rows=[];history=[];selected=null;ready=false;lastSuccess=0;failures=0;lastListKey='';
   for(const m of ['live','replay','demo'])$(m).setAttribute('aria-pressed',String(m===mode));
   $('replay-panel').hidden=mode!=='replay';$('playback').hidden=true;$('map-title').textContent=mode==='live'?'Live rail activity':mode==='demo'?'Synthetic demo':'Historical journey';
-  map.track([]);render(true);
+  map.track([]);$('map').classList.toggle('replaying',mode==='replay');render(true);
   if(mode==='live'){status('Connecting to Digitraffic…');poll();}
   else if(mode==='demo'){rows=demoRows(Date.now());status('Demo · synthetic data, not real trains','demo');render(true);}
   else status('Replay · select a departure date and train number','demo');
@@ -116,8 +119,8 @@ $('play').addEventListener('click',()=>{
 });
 $('seek').addEventListener('input',()=>{if(!history.length)return;cursor=history[0].ms+(history.at(-1).ms-history[0].ms)*Number($('seek').value)/1000;playWall=performance.now();replayFrame();});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearTimeout(pollTimer);if(mode==='live')cancelFetch();stopPlayback();stopSound();}
-  else if(mode==='live'){schedule(Math.max(0,POLL_MS-(Date.now()-lastPoll)));}
+  if(document.hidden){clearTimeout(pollTimer);if(mode==='live'){cancelFetch();ready=false;status('Live feed paused while tab is hidden','');}stopPlayback();stopSound();}
+  else if(mode==='live'){schedule();}
 });
 window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();stopPlayback();stopSound();});
 setInterval(()=>{if(document.hidden)return;if(mode==='demo')rows=demoRows(Date.now());if(mode!=='replay')render();},5000);
