@@ -39,6 +39,6 @@ jobs:
             if curl -fsS http://127.0.0.1:8765/tests/browser-smoke.html >/dev/null; then break; fi
             sleep 1
           done
-          timeout 25s google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-background-networking --no-first-run --virtual-time-budget=5000 --dump-dom http://127.0.0.1:8765/tests/browser-smoke.html > /tmp/rail-smoke.html
+          timeout 25s google-chrome --headless --no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --disable-dev-shm-usage --disable-background-networking --no-first-run --virtual-time-budget=8000 --dump-dom http://127.0.0.1:8765/tests/browser-smoke.html > /tmp/rail-smoke.html
           grep -F '<output id="result">' /tmp/rail-smoke.html
           grep -F '<output id="result">SMOKE_PASS</output>' /tmp/rail-smoke.html

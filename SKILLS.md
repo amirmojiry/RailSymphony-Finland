@@ -6,6 +6,7 @@ This is a repository guide for coding agents, not an installed ChatGPT skill. Ch
 |---|---|---|---|
 | Live GPS / errors / rate limits | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs | invalid rows, stale age, retry/backoff, hidden tab |
 | Projection / markers / UI | guides/ARCHITECTURE.md | docs/js/atlas.mjs, docs/js/map.mjs, docs/index.html, docs/styles.css | mobile, keyboard, reduced motion, accurate labels |
+| 3D scene / cinema | guides/SCENE.md | docs/js/scene-math.mjs, scene-geometry.mjs, scene-webgl.mjs, scene-map.mjs | projection, mesh, picking, context loss, reduced motion, fallback |
 | Train and station metadata | guides/DATA.md | docs/js/metadata.mjs, docs/js/app.mjs | exact identity, stale metadata, last actual delay, rate limits |
 | Sonification | guides/AUDIO.md | docs/js/soundscape.mjs, docs/js/audio.mjs, docs/js/core.mjs | deterministic mappings, user gesture, mute, background listening, interruption/resume, silence, bounded voices |
 | Historical replay | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs, docs/js/map.mjs | date/time zone, sorted samples, gaps, controls |

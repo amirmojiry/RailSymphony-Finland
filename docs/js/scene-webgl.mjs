@@ -1,0 +1,100 @@
+import {viewProjection,projectPoint,orbitCamera,geoPoint,pickTrain} from './scene-math.mjs';
+import {baseGeometry,trainGeometry,themeColors} from './scene-geometry.mjs';
+import {TRACKS_URL,TRACK_FRAME} from './atlas.mjs';
+import {cities} from './geography.mjs';
+
+const VERT='attribute vec3 aPosition;attribute vec3 aColor;uniform mat4 uMatrix;varying vec3 vColor;void main(){gl_Position=uMatrix*vec4(aPosition,1.0);vColor=aColor;}';
+const FRAG='precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}';
+const TVERT='attribute vec3 aPosition;attribute vec2 aUV;uniform mat4 uMatrix;varying vec2 vUV;void main(){gl_Position=uMatrix*vec4(aPosition,1.0);vUV=aUV;}';
+const TFRAG='precision mediump float;uniform sampler2D uMap;uniform vec3 uColor;varying vec2 vUV;void main(){vec4 c=texture2D(uMap,vUV);gl_FragColor=vec4(uColor,c.a*.75);}';
+function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const err=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(err);}return s;}
+function program(gl,vert,frag){
+  const v=shader(gl,gl.VERTEX_SHADER,vert),f=shader(gl,gl.FRAGMENT_SHADER,frag),p=gl.createProgram();
+  gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const err=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw Error(err);}return p;
+}
+export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,powerPreference:'low-power'});
+  if(!gl)throw Error('WebGL unavailable');
+  const colored=program(gl,VERT,FRAG),textured=program(gl,TVERT,TFRAG);
+  const locations={position:gl.getAttribLocation(colored,'aPosition'),color:gl.getAttribLocation(colored,'aColor'),matrix:gl.getUniformLocation(colored,'uMatrix')};
+  const texLocations={position:gl.getAttribLocation(textured,'aPosition'),uv:gl.getAttribLocation(textured,'aUV'),matrix:gl.getUniformLocation(textured,'uMatrix'),color:gl.getUniformLocation(textured,'uColor'),map:gl.getUniformLocation(textured,'uMap')};
+  const buffer=gl.createBuffer(),texBuffer=gl.createBuffer(),texture=gl.createTexture();
+  const f=TRACK_FRAME,x=f.x-320,z=f.y-380,u=x+f.width,v=z+f.height;
+  gl.bindBuffer(gl.ARRAY_BUFFER,texBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([x,.45,z,0,0,u,.45,z,1,0,u,.45,v,1,1,x,.45,z,0,0,u,.45,v,1,1,x,.45,v,0,1]),gl.STATIC_DRAW);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  let live=false,lost=false,rows=[],now=0,selected=null,active=new Set(),stations=new Map(),stationVisible=true,history=[],theme='night',camera=orbitCamera(),points=[],railWanted=false,railState='idle',railImage=null,base=null;
+  const cityLabels=cities.map(([name,lon,lat])=>{const el=document.createElement('span');el.className='scene-city';el.textContent=name;labels.append(el);return {el,position:geoPoint(lon,lat,2)};});
+  const selectedLabel=document.createElement('span');selectedLabel.className='scene-train-label';selectedLabel.hidden=true;labels.append(selectedLabel);
+  function invalidate(){base=null;}
+  function setRail(wanted){
+    railWanted=wanted;
+    if(!wanted){onRailStatus('Rail layer hidden in 3D.');return;}
+    if(!live||lost)return;
+    if(railState==='ready'||railState==='loading'){onRailStatus(railState==='ready'?'Official rail texture loaded.':'Loading official rail texture…');return;}
+    railState='loading';onRailStatus('Loading official rail texture…');
+    const img=new Image();railImage=img;img.crossOrigin='anonymous';
+    img.onload=()=>{
+      if(lost||railImage!==img)return;
+      try{
+        gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        railState='ready';
+      }catch{railState='error';}
+      if(railWanted){onRailStatus(railState==='ready'?'Official rail texture loaded.':'3D rail texture unavailable; use 2D for the official layer.');draw();}
+    };
+    img.onerror=()=>{if(railImage!==img||lost)return;railState='error';if(railWanted)onRailStatus('3D rail texture unavailable (server or CORS); use 2D or toggle to retry.');};
+    img.src=TRACKS_URL;
+  }
+  function drawColor(data,kind,matrix){
+    if(!data.length)return;
+    gl.useProgram(colored);gl.uniformMatrix4fv(locations.matrix,false,matrix);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(locations.position);gl.enableVertexAttribArray(locations.color);
+    gl.vertexAttribPointer(locations.position,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(locations.color,3,gl.FLOAT,false,24,12);
+    gl.drawArrays(kind,0,data.length/6);
+    gl.disableVertexAttribArray(locations.position);gl.disableVertexAttribArray(locations.color);
+  }
+  function drawRail(matrix){
+    if(!railWanted||railState!=='ready')return;
+    gl.useProgram(textured);gl.uniformMatrix4fv(texLocations.matrix,false,matrix);
+    gl.uniform3fv(texLocations.color,theme==='day'?[.10,.26,.29]:[.67,.85,.82]);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(texLocations.map,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,texBuffer);gl.enableVertexAttribArray(texLocations.position);gl.enableVertexAttribArray(texLocations.uv);
+    gl.vertexAttribPointer(texLocations.position,3,gl.FLOAT,false,20,0);gl.vertexAttribPointer(texLocations.uv,2,gl.FLOAT,false,20,12);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND);
+    gl.disableVertexAttribArray(texLocations.position);gl.disableVertexAttribArray(texLocations.uv);
+  }
+  function positionLabel(el,p){el.hidden=!p?.visible;if(p?.visible){el.style.left=p.x*100+'%';el.style.top=p.y*100+'%';}}
+  function draw(){
+    if(!live||lost||document.hidden)return false;
+    const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return false;
+    const ratio=Math.min(window.devicePixelRatio||1,1.5,1400/w,1400/h);
+    const pw=Math.max(1,Math.round(w*ratio)),ph=Math.max(1,Math.round(h*ratio));
+    if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+    gl.viewport(0,0,pw,ph);
+    const colors=themeColors(theme);gl.clearColor(...colors.sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const matrix=new Float32Array(viewProjection(camera,w/h));
+    base??=baseGeometry(theme,stations,stationVisible,history);
+    drawColor(base.tris,gl.TRIANGLES,matrix);drawColor(base.lines,gl.LINES,matrix);drawRail(matrix);
+    const models=trainGeometry(rows,now,selected,active,Math.max(.45,1/camera.zoom));
+    drawColor(models.tris,gl.TRIANGLES,matrix);drawColor(models.lines,gl.LINES,matrix);
+    points=models.points.flatMap(p=>{const q=projectPoint(matrix,p.position);return q?[{...p,...q}]:[];});
+    for(const city of cityLabels){const p=stationVisible?projectPoint(matrix,city.position):null;positionLabel(city.el,p);}
+    const chosen=points.find(p=>p.id===selected);selectedLabel.textContent=chosen?.label??'';positionLabel(selectedLabel,chosen);
+    canvas.dataset.frames=String(Number(canvas.dataset.frames||0)+1);canvas.dataset.trains=String(models.points.length);
+    return true;
+  }
+  function activate(value){live=value;if(live){setRail(railWanted);draw();}}
+  function update(data){rows=data.rows;now=data.now;selected=data.selected;active=new Set(data.active);draw();}
+  function setCamera(value){camera=orbitCamera(value);draw();}
+  function setTheme(value){theme=value==='day'?'day':'night';invalidate();draw();}
+  function setStations(value){stations=value;invalidate();draw();}
+  function setStationVisibility(value){stationVisible=value;invalidate();draw();}
+  function setHistory(value){history=value;invalidate();draw();}
+  function pick(clientX,clientY){const b=canvas.getBoundingClientRect();const id=pickTrain(points,(clientX-b.left)/b.width,(clientY-b.top)/b.height,b.width,b.height);if(id)onSelect(id);}
+  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;live=false;railImage=null;onFailure('WebGL context lost. Returned to 2D; reload to retry 3D.');});
+  return {activate,update,setCamera,setTheme,setStations,setStationVisibility,setHistory,setRail,pick,draw};
+}

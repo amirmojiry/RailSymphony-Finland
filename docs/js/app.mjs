@@ -1,12 +1,12 @@
 import {API,POLL_MS,FRESH_MS,MAX_AGE_MS,normalize,latest,classify,summarize,historyPath,historyRows,atTime,retryDelay,demoRows,localDate,formatTime} from './core.mjs';
-import {createMap} from './map.mjs';
+import {createSceneMap} from './scene-map.mjs';
 import {createAudio} from './audio.mjs';
 import {shouldPollLive,shouldPauseReplay} from './playback-policy.mjs';
 import {METADATA_URL,STATIONS_URL,METADATA_INTERVAL,METADATA_MAX_AGE,normalizeMetadata,normalizeStations,metadataAt,enrichRows,latestActual,trainLabel,stationLabel,GROUP_LABELS} from './metadata.mjs';
 const $=id=>document.getElementById(id);
 let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
 let metadata=new Map(),stationIndex=new Map(),metadataUpdated=0,metadataNext=0,stationsNext=0,metadataRequest=null,stationRequest=null,metadataError=false,soundingIds=[];
-const map=createMap(selectTrain);
+const map=createSceneMap(selectTrain);
 function infoFor(id){return mode==='live'?metadataAt(metadata,metadataUpdated,Date.now(),id):null;}
 function richRows(input,wall){return mode==='live'?enrichRows(input,metadata,metadataUpdated,wall):input;}
 $('show-tracks').addEventListener('change',()=>map.setTracks($('show-tracks').checked));
@@ -95,7 +95,7 @@ function render(force=false){
 $('search').addEventListener('input',()=>render(true));$('filter').addEventListener('change',()=>render(true));$('category-filter').addEventListener('change',()=>render(true));
 function cancelFetch(){request?.abort();request=null;}
 async function getJson(url, signal){
-  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.3'},credentials:'omit',signal});
+  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.4'},credentials:'omit',signal});
   if(!response.ok){const e=new Error('HTTP '+response.status);e.retryAfter=response.headers.get('Retry-After');throw e;}
   return response.json();
 }
@@ -210,3 +210,4 @@ const initialMode=params.get('mode')==='demo'?'demo':'live';
 if(initialMode==='demo'||params.get('tracks')==='off')$('show-tracks').checked=false;
 map.setTracks($('show-tracks').checked);map.setStationVisibility($('show-stations').checked);
 switchMode(initialMode);
+if(params.get('view')==='3d')map.changeView('3d');

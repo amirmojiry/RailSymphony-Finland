@@ -29,6 +29,26 @@ frame.addEventListener('load',()=>{
   $('replay').click();check(!$('replay-panel').hidden,'replay controls');
   $('demo').click();check($('status').textContent.includes('synthetic'),'return to demo');
   check(requests===0,'no external request on mode toggle');
+  $('view-3d').click();check(!$('scene-stage').hidden&&$('map').hidden,'3D view active');
+  const canvas=$('scene-canvas'),gl=canvas.getContext('webgl');
+  check(!!gl&&Number(canvas.dataset.frames)>0,'real WebGL draw');
+  check(Number(canvas.dataset.trains)===9,'3D observed train models');
+  const pixels=new Uint8Array(canvas.width*canvas.height*4);
+  gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  check(gl.getError()===gl.NO_ERROR,'WebGL no error');
+  const colors=new Set();for(let i=0;i<pixels.length;i+=40)colors.add(pixels[i]+','+pixels[i+1]+','+pixels[i+2]);
+  check(colors.size>4,'rendered nonuniform 3D geometry');
+  $('scene-zoom-in').click();check($('scene-zoom').textContent==='1.5×','3D zoom');
+  d.querySelector('#trains button').click();$('scene-follow').click();
+  check($('scene-follow').getAttribute('aria-pressed')==='true','3D follow');
+  $('scene-left').click();check($('scene-follow').getAttribute('aria-pressed')==='false','manual orbit cancels follow');
+  $('scene-theme').value='day';$('scene-theme').dispatchEvent(new frame.contentWindow.Event('change'));
+  $('scene-cinema').click();check($('workspace').classList.contains('cinema'),'cinema layout');
+  $('view-2d').click();check(!$('map').hidden&&$('scene-stage').hidden,'return to 2D');
+  $('view-3d').click();check(!$('scene-stage').hidden,'return to 3D');
+  canvas.dispatchEvent(new frame.contentWindow.Event('webglcontextlost',{cancelable:true}));
+  check(!$('map').hidden&&$('view-3d').disabled,'context loss fallback');
+  check(requests===0,'3D smoke stays offline');
   result.textContent='SMOKE_PASS';
  }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}
 },{once:true});

@@ -9,8 +9,8 @@ Original lead, bass, harmony and traffic-dependent counterpoint; three palettes;
 ## Milestone 1b — Rail Atlas (version 0.3)
 Bounded camera, zoom/pan/follow, official generalized rail WMS and passenger stations, independent bulk timetable metadata and type filtering, category synth timbres, scheduled-note highlights and dependency-free demo browser smoke. Real Pages API/CORS/WMS, touch and listening remain manual verification tasks.
 
-## Milestone 2 — Mini Finland
-Evaluate Vue 3/TypeScript + MapLibre GL + Three.js or a minimal WebGL layer. Verify public map provider license/limits before integrating. Add vector rail geometry, richer station detail, genuine 3D camera-follow, terrain/buildings at suitable zoom, day/night, weather only if licensed, graceful low-power 2D fallback. No copying third-party project assets without review.
+## Milestone 2 — Mini Finland 3D (version 0.4)
+Native perspective WebGL with shared flat geography, symbolic category models, orbit/tilt/zoom/follow, day/night palettes, optional official WMS texture, selection and Cinema layout, 2D fallback and deterministic browser tests. Actual elevation, buildings, model consists, vector rail geometry and weather remain future enhancements, subject to verified data and licensing. No third-party model assets.
 
 ## Milestone 3 — national replay and music
 Use verified historical ZIP data with local preprocessing, compressed chunks and optional static fixtures; do not download all archives from browser by default. Deterministic timeline, multiple trains, original ambient/pulse/chamber soundscapes, train categories from official metadata. Explore offline audio rendering and synchronized 24h replay.

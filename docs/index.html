@@ -47,11 +47,12 @@
       <article><span>Mean moving speed</span><strong id="speed">—</strong><small>km/h · fresh moving trains</small></article>
       <article><span>Sound tempo</span><strong id="tempo">—</strong><small>BPM · original generated notes</small></article>
     </section>
-    <div class="workspace">
+    <div class="workspace" id="workspace">
       <section class="panel map-panel" aria-label="Finland train map">
         <div class="section-head"><div><p class="eyebrow">01 / THE MOVEMENT</p><h2 id="map-title">Live rail activity</h2></div><div class="legend"><span><i class="moving"></i>Moving</span><span><i class="stopped"></i>Still</span><span><i class="stale"></i>Old</span><span><i class="sounding"></i>Scheduled note</span></div></div>
+        <div class="scene-switch" role="group" aria-label="Map view"><button type="button" id="view-2d" aria-pressed="true">2D atlas</button><button type="button" id="view-3d" aria-pressed="false">3D Mini Finland</button><span id="scene-message" class="subtle" role="status">Choose a perspective view or the lightweight atlas.</span></div>
         <div class="map-tools" aria-label="Map controls">
-          <div class="map-buttons" role="group" aria-label="Zoom and pan">
+          <div class="map-buttons" id="flat-controls" role="group" aria-label="Zoom and pan">
             <button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button>
             <button type="button" id="pan-left" aria-label="Pan left">←</button><button type="button" id="pan-up" aria-label="Pan up">↑</button><button type="button" id="pan-down" aria-label="Pan down">↓</button><button type="button" id="pan-right" aria-label="Pan right">→</button>
             <button type="button" id="map-reset">Reset</button><output id="zoom-level" aria-label="Map zoom">1×</output>
@@ -60,6 +61,15 @@
           <label><input id="show-tracks" type="checkbox" checked> Rail network</label>
           <label><input id="show-stations" type="checkbox" checked> Stations</label>
         </div>
+        <div id="scene-controls" class="scene-controls" hidden aria-label="3D camera controls">
+          <div class="map-buttons" role="group" aria-label="3D camera"><button type="button" id="scene-left" aria-label="Rotate left">↶</button><button type="button" id="scene-right" aria-label="Rotate right">↷</button><button type="button" id="scene-tilt-up" aria-label="Tilt higher">↑</button><button type="button" id="scene-tilt-down" aria-label="Tilt lower">↓</button><button type="button" id="scene-zoom-in" aria-label="3D zoom in">+</button><button type="button" id="scene-zoom-out" aria-label="3D zoom out">−</button><button type="button" id="scene-reset">Reset</button><output id="scene-zoom">1×</output></div>
+          <button type="button" id="scene-follow" aria-pressed="false" disabled>Follow selected</button><button type="button" id="scene-orbit" aria-pressed="false">Auto orbit</button><button type="button" id="scene-cinema" aria-pressed="false">Cinema view</button><label>Light <select id="scene-theme"><option value="night">Nordic night</option><option value="day">Daylight</option></select></label>
+        </div>
+        <div id="scene-stage" class="scene-stage" hidden>
+          <canvas id="scene-canvas" tabindex="0" aria-label="Perspective railway map. Drag or use arrows to rotate; plus and minus to zoom. Select trains using the accessible list."></canvas><div id="scene-labels" aria-hidden="true"></div>
+          <div class="scene-overlay"><span>MINI FINLAND / 3D</span><span>GPS · symbolic trains</span></div>
+          <p id="scene-rail-status" class="scene-rail-status" role="status">Rail texture not loaded.</p>
+        </div>
         <svg id="map" viewBox="0 0 640 760" tabindex="0" role="group" aria-label="Map of Finland and GPS-reporting trains; plus and minus to zoom, arrows to pan">
           <defs><radialGradient id="sea"><stop stop-color="#203446"/><stop offset="1" stop-color="#101c29"/></radialGradient></defs>
           <rect width="640" height="760" rx="20" fill="url(#sea)"/>
@@ -67,7 +77,7 @@
         </svg>
         <p id="track-status" class="subtle" role="status">Rail network layer not loaded.</p>
         <p id="station-status" class="subtle">Station metadata not loaded yet.</p>
-        <p id="map-note" class="subtle">GPS observations, not a navigation map. Rail network is a generalized official layer; station dots appear when metadata is available. Use +/−, arrows, or drag at higher zoom.</p>
+        <p id="map-note" class="subtle">GPS observations, not a navigation map. 3D is a flat, stylized country model with symbolic trains (not their real sizes, directions or consists); day/night is a visual theme. Official generalized rail layer and passenger stations appear when available. Use buttons, drag or keyboard.</p>
       </section>
       <aside class="sidebar">
         <section class="panel sound-panel">
