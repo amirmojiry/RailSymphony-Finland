@@ -4,7 +4,7 @@ import {classify,clamp,summarize} from './core.mjs';
 const SCALES = {
   ambient: [48,50,53,55,57,60,62,65,67,69,72],
   pulse: [45,48,50,52,55,57,60,62,64,67,69],
-  chamber: [50,52,53,57,60,62,64,65,69,72,74]
+  chamber: [50,53,55,57,60,62,65,67,69,72,74]
 };
 const SETTINGS = {
   ambient: {wave:'sine', bass:'sine', pad:'triangle', tempo:.82, lead:1.55, harmony:3.1},
@@ -42,7 +42,7 @@ export function planBeat({rows,now,style='ambient',scope='fleet',selected=null,s
   if(beat%4===0){
     const support=trains[(beat+Math.floor(trains.length/2))%trains.length];
     const root=scale[pitch(support,scale)];
-    events.push(event(support,root-24,'bass',settings,settings.harmony,.052));
+    events.push(event(support,Math.max(24,root-24),'bass',settings,settings.harmony,.052));
     const interval=style==='chamber'?3:2;
     events.push(event(support,scale[Math.min(scale.length-1,pitch(support,scale)+interval)],'pad',settings,settings.harmony,.026));
   }
