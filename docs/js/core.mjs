@@ -5,8 +5,11 @@ export const POLL_MS = 20_000;
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const API = 'https://rata.digitraffic.fi/api/v1/train-locations';
 export const HELSINKI = 'Europe/Helsinki';
+export const MAP_BOUNDS = Object.freeze({west:18,south:59,east:33,north:71});
+export const MAP_FRAME = Object.freeze({x:24,y:24,width:592,height:712});
 export function project(lon, lat) {
-  return [24 + (lon - 18) * (592 / 15), 24 + (71 - lat) * (712 / 12)];
+  const {west,south,east,north}=MAP_BOUNDS,{x,y,width,height}=MAP_FRAME;
+  return [x+(lon-west)*(width/(east-west)),y+(north-lat)*(height/(north-south))];
 }
 export function localDate(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone: HELSINKI, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(now);
@@ -28,8 +31,11 @@ export function normalize(raw) {
       || !Number.isInteger(train) || train < 1 || train > 99999
       || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
       || !Number.isFinite(ms) || !Number.isFinite(speed) || speed < 0 || speed > 400
-      || coords[0] < 18 || coords[0] > 33 || coords[1] < 59 || coords[1] > 71) return [];
-    return [{id:date + '/' + train, train, date, ms, lon:coords[0],lat:coords[1],speed}];
+      || coords[0] < MAP_BOUNDS.west || coords[0] > MAP_BOUNDS.east
+      || coords[1] < MAP_BOUNDS.south || coords[1] > MAP_BOUNDS.north) return [];
+    const rowData={id:date + '/' + train, train, date, ms, lon:coords[0],lat:coords[1],speed};
+    if(Number.isFinite(row.accuracy)&&row.accuracy>=0)rowData.accuracy=row.accuracy;
+    return [rowData];
   });
 }
 export function latest(rows) {

@@ -58,13 +58,14 @@ frame.addEventListener('load',async()=>{
   $('play').click();check($('play').getAttribute('aria-pressed')==='true','national play');
   $('play').click();check($('play').getAttribute('aria-pressed')==='false','national pause');
   $('view-3d').click();check(!$('scene-stage').hidden&&Number(canvas.dataset.trains)>1,'national 3D snapshot');
+  check($('scene-message').textContent.includes('dots mark sampled GPS'),'historical 3D uses ground markers');
   const modelCount=Number(canvas.dataset.trains);
   canvas.dispatchEvent(new frame.contentWindow.Event('webglcontextlost',{cancelable:true}));
   check(!$('map').hidden&&$('view-3d').disabled,'context loss fallback');
   check(d.querySelectorAll('#markers .marker').length===modelCount,'2D fallback retains national observations');
   result.textContent='PENDING: archive worker';
   const win=frame.contentWindow,dt=new win.DataTransfer();
-  dt.items.add(new win.File([JSON.stringify([{departureDate:'2026-12-01',trainNumber:42,timestamp:'2026-11-30T22:00:00Z',location:{coordinates:[24,63]},speed:100}])],'gps.json'));
+  dt.items.add(new win.File([JSON.stringify([{departureDate:'2026-12-01',trainNumber:42,timestamp:'2026-11-30T22:00:00Z',location:{coordinates:[24,63]},speed:100,accuracy:3}])],'gps.json'));
   $('national-files').files=dt.files;
   const imported=new Promise((resolve,reject)=>{
     let timer;const observer=new win.MutationObserver(()=>{const text=$('national-progress').textContent;if(text.includes('Archive imported')){clearTimeout(timer);observer.disconnect();resolve();}else if($('status').textContent.includes('import failed')){clearTimeout(timer);observer.disconnect();reject(Error(text));}});
@@ -74,6 +75,10 @@ frame.addEventListener('load',async()=>{
   $('national-form').requestSubmit();
   await imported;
   check($('status').textContent.includes('imported GPS')&&Number($('count').textContent)===1,'local worker import');
+  const marker=d.querySelector('#markers .marker');
+  check(marker.style.transform.startsWith('translate(260.8px,'),'replay SVG uses original longitude');
+  marker.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  check($('detail').textContent.includes('63.000000, 24.000000 · Reported GPS accuracy 3 m'),'observed coordinates and accuracy survive archive worker');
   check(!$('national-types').hidden,'optional metadata offered');
   check(requests===0,'Time Machine has no automatic API requests');
   result.textContent='SMOKE_PASS';

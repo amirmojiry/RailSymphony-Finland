@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {orbitCamera,panOrbitCamera,viewProjection,projectPoint,geoPoint,triangulate,polygonArea,pickTrain,trainShape} from '../docs/js/scene-math.mjs';
 import {boundary} from '../docs/js/geography.mjs';
 import {baseGeometry,trainGeometry} from '../docs/js/scene-geometry.mjs';
+import {TRACK_HEIGHT} from '../docs/js/atlas.mjs';
 test('perspective camera centers target, preserves finite values and clamps controls',()=>{
  const c=orbitCamera({x:900,z:-900,zoom:20,elevation:-10,azimuth:-30});
  assert.deepEqual(c,{x:320,z:-380,zoom:8,elevation:28,azimuth:330});
@@ -40,4 +41,16 @@ test('pan respects camera azimuth and world bounds',()=>{
  const c=orbitCamera({azimuth:90,zoom:4});
  const p=panOrbitCamera(c,40,0);assert.ok(Math.abs(p.x)<1e-8&&Math.abs(p.z+40)<1e-8);
  assert.equal(panOrbitCamera(c,0,5000).x,320);
+});
+
+test('replay dots and highlights stay on the rail plane at the raw GPS position',()=>{
+ const now=1000000,row={id:'a',train:1,lon:29.778335,lat:62.601379,ms:now,speed:80,group:'freight'};
+ const rows=[row,{...row,id:'old',ms:now-900001}];
+ const replay=trainGeometry(rows,now,'a',new Set(),1,true);
+ const position=geoPoint(row.lon,row.lat,TRACK_HEIGHT);
+ assert.deepEqual(replay.points,[{id:'a',label:'Train 1',position}]);
+ assert.deepEqual(replay.dots.slice(0,3),position);
+ assert.deepEqual(replay.halos.slice(0,3),position);
+ assert.deepEqual(replay.tris,[]);
+ assert.deepEqual(replay,trainGeometry(rows,now,'a',new Set(),.45,true));
 });

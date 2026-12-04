@@ -1,13 +1,15 @@
-import {clamp} from './core.mjs';
+import {clamp,MAP_BOUNDS,MAP_FRAME} from './core.mjs';
 
-// Map and WMS share this equirectangular extent. EPSG:4326, WMS 1.3 axis order is latitude, longitude.
+// The equirectangular map and CRS:84 image share one extent in longitude, latitude order.
 export const WORLD = Object.freeze({width:640,height:760});
+export const TRACK_FRAME=MAP_FRAME;
+export const TRACK_HEIGHT=.45;
+const {west,south,east,north}=MAP_BOUNDS;
 export const TRACKS_URL = 'https://avoinapi.vaylapilvi.fi/vaylatiedot/ows?'+new URLSearchParams({
-  SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:'ratatiedot:locationtracks_simplified',
-  STYLES:'',CRS:'EPSG:4326',BBOX:'59,18,71,33',WIDTH:'1184',HEIGHT:'1424',
+  SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:'ratatiedot:locationtracks',
+  STYLES:'',CRS:'CRS:84',BBOX:[west,south,east,north].join(','),WIDTH:TRACK_FRAME.width*2.75,HEIGHT:TRACK_FRAME.height*2.75,
   FORMAT:'image/png',TRANSPARENT:'TRUE'
 });
-export const TRACK_FRAME=Object.freeze({x:24,y:24,width:592,height:712});
 export const MIN_ZOOM=1,MAX_ZOOM=8;
 export function camera(x=320,y=380,zoom=1){
   const z=clamp(Number.isFinite(zoom)?zoom:1,MIN_ZOOM,MAX_ZOOM);
