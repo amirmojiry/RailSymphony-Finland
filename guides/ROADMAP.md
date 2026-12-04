@@ -15,6 +15,8 @@ Native perspective WebGL with shared flat geography, symbolic category models, o
 ## Milestone 3 — Time Machine (version 0.5)
 Local streaming ZIP/JSON/gzip import with worker, bounded time-bucket preprocessing, Finnish calendar day with DST, indexed multi-train snapshots, explicit synthetic day, shared 2D/3D/audio clock, hourly coverage and full-span/60-second playback. Optional official historical types by exact identity. No bulk archives committed or automatic archive downloads. Verify real archive sizes/contents and operational historical metadata separately; compact chunk persistence and offline audio rendering/export remain future work.
 
+Version 0.5.1 uses the agency's detailed WMS, a shared extent for 2D and 3D, ground-level GPS dots in 3D replay, and reported accuracy in observation details. The February 17 archive and a regional comparison against the official track geometries are documented in [DATA.md](DATA.md#february-17-2026-alignment-check). Local vector detail remains a future enhancement.
+
 ## Milestone 4 — Cinema and YouTube
 Local-only export (vertical 1080x1920, landscape 1920x1080), 30 fps target, subtitles, source credit, original soundtrack, deterministic replay, no expensive CI rendering. See VIDEO.md for the separate IC 42 connectivity short.
 
