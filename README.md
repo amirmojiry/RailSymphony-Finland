@@ -4,10 +4,10 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.1 — static experience
+## Current release: 0.2 — layered soundscapes
 
 - Live nationwide GPS observations, speed, sample freshness, searchable list and map selection.
-- Original Nordic ambient and pulse synthesis, user-initiated sound, volume and stereo positioning.
+- Original Nordic ambient, Rail pulse and Midnight chamber synthesis; lead, bass, harmony and counterpoint, fleet or single-train focus, user-initiated sound, volume and stereo positioning.
 - Replay a single train by Finnish departure date and train number; playback speed and timeline controls.
 - Explicit synthetic demo for offline development or API outages; never substituted for live data.
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.

@@ -1,9 +1,12 @@
 # Product roadmap
 
-## Milestone 0 — static MVP (this PR)
+## Milestone 0 — static MVP (merged in PR #1)
 Live 2D GPS view, freshness/metrics, selection/search, original user-initiated audio, single-train historic replay, explicit synthetic demo, attribution, tests and low-cost CI. Owner activation of Pages and ruleset is tracked separately.
 
-## Milestone 1 — live experience hardening
+## Milestone 1a — layered soundscapes (version 0.2)
+Original lead, bass, harmony and traffic-dependent counterpoint; three palettes; selected-train focus; bounded Web Audio graph; deterministic score tests. Browser listening/peak checks remain required.
+
+## Milestone 1b — live experience hardening
 Verify real Pages CORS, browser/audio behavior on mobile and desktop, automated browser smoke tests without heavy downloads if feasible, train-type bulk metadata and stable filtering, accessible map zoom/pan, proper map bounds and improved error telemetry without trackers. Record actual performance and user feedback.
 
 ## Milestone 2 — Mini Finland

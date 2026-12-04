@@ -3,14 +3,16 @@ import {createMap} from './map.mjs';
 import {createAudio} from './audio.mjs';
 const $=id=>document.getElementById(id);
 let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
-const map=createMap(id=>{selected=id;render(true);});
+const map=createMap(selectTrain);
+function selectTrain(id){selected=id;render(true);if($('scope').value==='selected')audio.reset();}
 const status=(text,state='')=>{$('status').textContent=text;$('status').dataset.state=state;};
 const now=()=>mode==='replay'?cursor:Date.now();
 const bars=Array.from({length:36},()=>document.createElement('span'));$('wave').append(...bars);
-const audio=createAudio(()=>({rows,now:now(),style:$('style').value,allow:mode==='live'?ready&&Date.now()-lastSuccess<=FRESH_MS:mode==='demo'||(mode==='replay'&&playing)}),(bpm,active,step)=>{
+const audio=createAudio(()=>({rows,now:now(),style:$('style').value,scope:$('scope').value,selected,allow:mode==='live'?ready&&Date.now()-lastSuccess<=FRESH_MS:mode==='demo'||(mode==='replay'&&playing)}),(bpm,active,step,events)=>{
   $('wave').classList.toggle('active',active);
   for(let i=0;i<bars.length;i++)bars[i].style.height=active?(16+65*Math.abs(Math.sin(i*.7+step)*Math.cos(i*.19+step*.4)))+'%':'12%';
   $('tempo').textContent=bpm===null?'—':String(bpm);
+  $('sounding').textContent=active?events.map(e=>'#'+e.train+' '+e.role).join(' · '):'No notes playing';
 });
 function stopSound(){audio.stop();$('sound').setAttribute('aria-pressed','false');$('sound').textContent='Enable sound';$('sound-note').textContent='Sound is off. Enable sound to hear original notes generated from train speeds and locations.';}
 $('sound').addEventListener('click',async()=>{
@@ -20,6 +22,9 @@ $('sound').addEventListener('click',async()=>{
   catch(e){$('sound-note').textContent='Could not start audio: '+e.message;}finally{$('sound').disabled=false;}
 });
 $('volume').addEventListener('input',()=>audio.setVolume(Number($('volume').value)/100));
+const palette={ambient:'Nordic ambient · soft melody, sustained harmony and low bass.',pulse:'Rail pulse · shorter notes, rhythmic bass and traffic-driven counterpoint.',chamber:'Midnight chamber · slower, warmer sustained tones and minor pentatonic colours.'};
+$('style').addEventListener('change',()=>{$('palette').textContent=palette[$('style').value];audio.reset();});
+$('scope').addEventListener('change',()=>audio.reset());
 function displayRow(r){
   const age=Math.max(0,Math.round((now()-r.ms)/1000));
   return Math.round(r.speed)+' km/h · '+classify(r,now())+' · '+age+'s old';
@@ -38,7 +43,7 @@ function render(force=false){
   const key=listed.map(r=>r.id+':'+r.ms+':'+classify(r,t)+':'+(r.id===selected)).join('|');
   if(force||key!==lastListKey){
     const focused=document.activeElement?.dataset?.id;
-    const nodes=listed.map(r=>{const b=document.createElement('button'),name=document.createElement('span'),info=document.createElement('span');name.textContent='Train '+r.train;info.textContent=Math.round(r.speed)+' km/h · '+classify(r,t);b.dataset.id=r.id;b.type='button';b.setAttribute('aria-pressed',String(r.id===selected));b.append(name,info);b.addEventListener('click',()=>{selected=r.id;render(true);});return b;});
+    const nodes=listed.map(r=>{const b=document.createElement('button'),name=document.createElement('span'),info=document.createElement('span');name.textContent='Train '+r.train;info.textContent=Math.round(r.speed)+' km/h · '+classify(r,t);b.dataset.id=r.id;b.type='button';b.setAttribute('aria-pressed',String(r.id===selected));b.append(name,info);b.addEventListener('click',()=>selectTrain(r.id));return b;});
     $('trains').replaceChildren(...nodes);if(focused)nodes.find(n=>n.dataset.id===focused)?.focus({preventScroll:true});lastListKey=key;
   }
 }
@@ -65,7 +70,7 @@ async function poll(){
     status('Live GPS · refreshed '+formatTime(lastSuccess).split(', ').at(-1)+' Finnish time','live');render();
   }catch(e){
     if(token!==epoch||mode!=='live'||request!==controller||document.hidden)return;
-    ready=false;failures++;delay=retryDelay(failures,e.retryAfter);
+    ready=false;audio.reset();failures++;delay=retryDelay(failures,e.retryAfter);
     status('Feed unavailable · '+(rows.length?'last observations retained':'no live observations')+' · retrying','error');render();
   }finally{clearTimeout(timeout);if(request===controller){request=null;if(token===epoch&&mode==='live'){nextPollAt=Date.now()+delay;schedule();}}}
 }

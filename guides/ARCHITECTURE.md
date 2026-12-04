@@ -6,7 +6,8 @@ Version 0.1 uses native ES modules, SVG and Web Audio. It requires no npm instal
 ## Modules
 - core.mjs: pure data validation, stable identity, freshness, history, projection, metrics, note mapping.
 - map.mjs: SVG geometry, map layers, selected markers, accessible keyboard interactions.
-- audio.mjs: original synthesizer and bounded scheduler; no external samples.
+- soundscape.mjs: deterministic pure score planner, layered notes and palettes.
+- audio.mjs: original synthesizer, compressor and bounded scheduler; no external samples.
 - app.mjs: state, polling, view controls, replay lifecycle; aborts in-flight requests on mode change.
 - index.html/styles.css: responsive interface, semantic controls, attribution and notices.
 
