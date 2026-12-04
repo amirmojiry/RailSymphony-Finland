@@ -1,14 +1,17 @@
 # Original data sonification
 
-Audio is generated locally by Web Audio oscillators. This is an original mapping, not a reconstruction of Train Jazz or any existing composition.
+Audio is generated locally by Web Audio oscillators, with no external samples or existing compositions. The pure score planner (docs/js/soundscape.mjs) returns events independently of the browser engine. This provides a foundation for deterministic offline rendering.
 
-- Latitude quantizes to an original pentatonic pitch palette.
-- Longitude maps to bounded stereo pan; fallback mono when unsupported.
-- Speed influences envelope and the fleet mean moving speed plus train count determines tempo (52–112 BPM).
-- Nordic ambient uses sine; Rail pulse uses a lower-register triangle and shorter notes.
-- Notes are selected in stable train-number order from fresh moving observations; one note per beat, maximum 12 simultaneous voices.
-- Use only observed positions. No notes from expired, stale or stationary trains. Live fetch failure silences new notes. In replay, audio follows the simulated time and only plays while playback runs.
-- Start only on user gesture; master gain and volume cap; mute immediately ramps gain down and stops active voices. Hidden tabs and page exit stop audio.
-- Audio is a creative encoding, not an acoustic recording or safety signal. Demo is synthetic.
+## Mapping
+- Latitude quantizes to the active pitch palette; longitude determines stereo position (bass is less widely panned).
+- Speed shortens melody envelopes. Fresh moving train count and mean speed influence tempo, bounded to 44–124 BPM.
+- Stable ordering by train number and identity selects the lead. Every fourth beat adds a low-register bass and a quiet harmony from a second observation when possible. A fleet with four or more trains adds occasional counterpoint. All layers are based on actual observations, or explicitly synthetic Demo.
+- Nordic ambient: soft sine melody and longer harmony; Rail pulse: lower, short triangle pulses; Midnight chamber: slower minor pentatonic palette and sustained harmony. All are original procedural mappings.
+- Listen to the fleet or select a single train. Selected scope without a fresh moving selection is silent; no fallback to another train.
+- The UI labels train numbers and roles of notes actually scheduled; the decorative bars are not a measured waveform.
 
-Future: train-category instrumentation after verified metadata; chord design, independent rhythmic layers, deterministic offline audio exports and loudness/peak checks. Keep sound effects and samples original or properly licensed. For exported compositions, include data attribution and distinguish artistic mapping from real sounds.
+## Safety and lifecycle
+Only fresh moving samples produce events. No events when live feed is failed/paused, replay paused, or missing/stale data. Starting sound requires a user gesture. Mute, hidden tabs, mode changes, and page exit stop audio. Scope or palette changes reset the phrase and stop sustained notes. Feed failure resets and silences active notes. At most four score events per beat and 24 simultaneous oscillators; per-note gain is bounded, master gain limited and a compressor reduces peaks. Verify actual loudness and quality by listening before release; unit tests do not establish acoustic loudness.
+
+## Tests and future
+Pure tests cover deterministic score ordering, density, layers, scope, missing/stale observations, style differences, envelope and voice bounds. Manual browser tests must cover audio gesture, volume, mute, style/scope changes, hidden tab, failure, replay, mobile speakers and headphones. Future: official category metadata for instrumentation, richer chord design, deterministic offline audio exports and loudness/peak checks. Preserve data attribution in exported videos and distinguish generated audio from real sounds.

@@ -13,7 +13,7 @@ Open localhost:8000. Demo is available without live data. Never make live networ
 1. Open at desktop and mobile widths; tab through controls, select a train by keyboard and click a marker.
 2. Live: verify actual GPS request, timestamp, moving/old states, search/filter, attribution. Verify Digitraffic CORS for Pages origin in developer tools; no credentials or user identifiers.
 3. Block the network: clear error and aging of retained observations; no fabricated live positions. Restore and verify retry.
-4. Demo: visible synthetic label; enable, mute, adjust volume and change soundscape; switch tabs and confirm audio stops.
+4. Demo: visible synthetic label; enable, mute, adjust volume and change among all three soundscapes; compare fleet and selected-train scope (silence if no fresh selection), confirm displayed note train IDs and roles, listen for clipping and switch tabs to confirm audio stops.
 5. Replay: load a train/date with known GPS, try nonexistent data, seek, play/pause, change speed, inspect gap behavior.
 6. Verify reduced motion, text contrast, mobile overflow, missing API and audio unsupported. Report any untested item.
 

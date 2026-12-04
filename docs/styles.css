@@ -2,3 +2,5 @@
 
 /* Replay positions jump between observations, never animated across gaps. */
 #map.replaying .marker{transition:none}
+
+#sounding{min-height:2.4em;overflow-wrap:anywhere;color:var(--accent);font-variant-numeric:tabular-nums}#palette{border-top:1px solid var(--line);padding-top:.6rem}
