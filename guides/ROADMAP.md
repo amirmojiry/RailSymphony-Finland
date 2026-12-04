@@ -17,8 +17,8 @@ Local streaming ZIP/JSON/gzip import with worker, bounded time-bucket preprocess
 
 Version 0.5.1 uses the agency's detailed WMS, a shared extent for 2D and 3D, ground-level GPS dots in 3D replay, and reported accuracy in observation details. The February 17 archive and a regional comparison against the official track geometries are documented in [DATA.md](DATA.md#february-17-2026-alignment-check). Local vector detail remains a future enhancement.
 
-## Milestone 4 — Cinema and YouTube
-Local-only export (vertical 1080x1920, landscape 1920x1080), 30 fps target, subtitles, source credit, original soundtrack, deterministic replay, no expensive CI rendering. See VIDEO.md for the separate IC 42 connectivity short.
+## Milestone 4 — Replay video (version 0.6)
+Local landscape and portrait Full HD recordings, 30 fps target, Finnish replay clock, source credits, and an original soundtrack locked to the recording clock. Short mock recordings verify both encoders and decoded audio in existing CI. Caption tracks, 3D camera export and a faster-than-real-time renderer remain future work. See [VIDEO.md](VIDEO.md) for export and the separate IC 42 connectivity short.
 
 ## Acceptance
 Every milestone needs tests, accessible UI, explicit real/demo status, actual browser checks, a self-reviewed green PR, documentation and budget review. No claims of deployment or feature completion without verification.
