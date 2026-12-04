@@ -4,7 +4,7 @@
 <script>
 const result=document.getElementById('result'), frame=document.getElementById('site');
 function check(ok,msg){if(!ok)throw new Error(msg);}
-frame.addEventListener('load',()=>{
+frame.addEventListener('load',async()=>{
  try{
   const d=frame.contentDocument, $=id=>d.getElementById(id);
   check($('status').textContent.includes('synthetic'),'demo status');
@@ -48,10 +48,34 @@ frame.addEventListener('load',()=>{
   $('scene-cinema').click();check($('workspace').classList.contains('cinema'),'cinema layout');
   $('view-2d').click();check(!$('map').hidden&&$('scene-stage').hidden,'return to 2D');
   $('view-3d').click();check(!$('scene-stage').hidden,'return to 3D');
+  check(requests===0,'3D smoke stays offline');
+  $('view-2d').click();
+  $('national').click();check(!$('national-panel').hidden&&$('history-form').hidden,'Time Machine controls');
+  $('national-date').value='2026-12-01';$('national-demo').click();
+  check($('status').textContent.includes('synthetic day')&&!$('playback').hidden,'synthetic day');
+  $('seek').value='5000';$('seek').dispatchEvent(new frame.contentWindow.Event('input'));
+  check(Number($('count').textContent)>1,'national seek shows multiple trains');
+  $('play').click();check($('play').getAttribute('aria-pressed')==='true','national play');
+  $('play').click();check($('play').getAttribute('aria-pressed')==='false','national pause');
+  $('view-3d').click();check(!$('scene-stage').hidden&&Number(canvas.dataset.trains)>1,'national 3D snapshot');
+  const modelCount=Number(canvas.dataset.trains);
   canvas.dispatchEvent(new frame.contentWindow.Event('webglcontextlost',{cancelable:true}));
   check(!$('map').hidden&&$('view-3d').disabled,'context loss fallback');
-  check(d.querySelectorAll('#markers .marker').length===9,'2D fallback retains observations');
-  check(requests===0,'3D smoke stays offline');
+  check(d.querySelectorAll('#markers .marker').length===modelCount,'2D fallback retains national observations');
+  result.textContent='PENDING: archive worker';
+  const win=frame.contentWindow,dt=new win.DataTransfer();
+  dt.items.add(new win.File([JSON.stringify([{departureDate:'2026-12-01',trainNumber:42,timestamp:'2026-11-30T22:00:00Z',location:{coordinates:[24,63]},speed:100}])],'gps.json'));
+  $('national-files').files=dt.files;
+  const imported=new Promise((resolve,reject)=>{
+    let timer;const observer=new win.MutationObserver(()=>{const text=$('national-progress').textContent;if(text.includes('Archive imported')){clearTimeout(timer);observer.disconnect();resolve();}else if($('status').textContent.includes('import failed')){clearTimeout(timer);observer.disconnect();reject(Error(text));}});
+    timer=setTimeout(()=>{observer.disconnect();reject(Error('worker timeout: '+$('national-progress').textContent));},10_000);
+    observer.observe($('national-progress'),{childList:true,subtree:true,characterData:true});
+  });
+  $('national-form').requestSubmit();
+  await imported;
+  check($('status').textContent.includes('imported GPS')&&Number($('count').textContent)===1,'local worker import');
+  check(!$('national-types').hidden,'optional metadata offered');
+  check(requests===0,'Time Machine has no automatic API requests');
   result.textContent='SMOKE_PASS';
  }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}
 },{once:true});

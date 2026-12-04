@@ -12,8 +12,8 @@ Bounded camera, zoom/pan/follow, official generalized rail WMS and passenger sta
 ## Milestone 2 — Mini Finland 3D (version 0.4)
 Native perspective WebGL with shared flat geography, symbolic category models, orbit/tilt/zoom/follow, day/night palettes, optional official WMS texture, selection and Cinema layout, 2D fallback and deterministic browser tests. Actual elevation, buildings, model consists, vector rail geometry and weather remain future enhancements, subject to verified data and licensing. No third-party model assets.
 
-## Milestone 3 — national replay and music
-Use verified historical ZIP data with local preprocessing, compressed chunks and optional static fixtures; do not download all archives from browser by default. Deterministic timeline, multiple trains, original ambient/pulse/chamber soundscapes, train categories from official metadata. Explore offline audio rendering and synchronized 24h replay.
+## Milestone 3 — Time Machine (version 0.5)
+Local streaming ZIP/JSON/gzip import with worker, bounded time-bucket preprocessing, Finnish calendar day with DST, indexed multi-train snapshots, explicit synthetic day, shared 2D/3D/audio clock, hourly coverage and full-span/60-second playback. Optional official historical types by exact identity. No bulk archives committed or automatic archive downloads. Verify real archive sizes/contents and operational historical metadata separately; compact chunk persistence and offline audio rendering/export remain future work.
 
 ## Milestone 4 — Cinema and YouTube
 Local-only export (vertical 1080x1920, landscape 1920x1080), 30 fps target, subtitles, source credit, original soundtrack, deterministic replay, no expensive CI rendering. See VIDEO.md for the separate IC 42 connectivity short.

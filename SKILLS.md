@@ -9,6 +9,7 @@ This is a repository guide for coding agents, not an installed ChatGPT skill. Ch
 | 3D scene / cinema | guides/SCENE.md | docs/js/scene-math.mjs, docs/js/scene-geometry.mjs, docs/js/scene-webgl.mjs, docs/js/scene-map.mjs | projection, mesh, picking, context loss, reduced motion, fallback |
 | Train and station metadata | guides/DATA.md | docs/js/metadata.mjs, docs/js/app.mjs | exact identity, stale metadata, last actual delay, rate limits |
 | Sonification | guides/AUDIO.md | docs/js/soundscape.mjs, docs/js/audio.mjs, docs/js/core.mjs | deterministic mappings, user gesture, mute, background listening, interruption/resume, silence, bounded voices |
+| Whole-day import / replay | guides/TIME_MACHINE.md, guides/DATA.md, guides/AUDIO.md | docs/js/time-machine.mjs, docs/js/archive-import.mjs, docs/js/archive-worker.mjs, docs/js/app.mjs | ZIP bounds/checksum, no upload, DST, no future samples, gaps, cancellation |
 | Historical replay | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs, docs/js/map.mjs | date/time zone, sorted samples, gaps, controls |
 | CI / Pages / PR | AGENTS.md, guides/DEVELOPMENT.md | .github/, docs/.nojekyll | checks pass, relative paths, no extra charges |
 | Video / connection analysis | guides/VIDEO.md | future local-only pipeline | timestamp alignment, missing-vs-timeout, provenance, privacy |
