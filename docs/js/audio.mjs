@@ -4,22 +4,33 @@ import {planBeat,MAX_VOICES} from './soundscape.mjs';
 // It is not a keepalive: never play fake/silent audio to evade browser policies.
 const LOOKAHEAD = 1.6;
 const TICK_MS = 250;
+export function createScoreBus(ctx,destination){
+  const master=ctx.createGain(),compressor=ctx.createDynamicsCompressor();
+  master.gain.value=0;
+  compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=4;
+  master.connect(compressor);compressor.connect(destination);
+  return master;
+}
+export function scheduleNote(ctx,destination,n,when,onEnded=()=>{}){
+  const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+  oscillator.type=n.wave;oscillator.frequency.value=n.frequency;
+  const pan=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
+  const attack=Math.min(n.role==='pad'?.3:.035,n.duration/4);
+  gain.gain.setValueAtTime(.0001,when);
+  gain.gain.exponentialRampToValueAtTime(n.gain,when+attack);
+  gain.gain.exponentialRampToValueAtTime(.0001,when+n.duration);
+  oscillator.connect(gain);if(pan){pan.pan.value=n.pan;gain.connect(pan);pan.connect(destination);}else gain.connect(destination);
+  oscillator.onended=()=>{onEnded(oscillator);oscillator.disconnect();gain.disconnect();pan?.disconnect();};
+  oscillator.start(when);oscillator.stop(when+n.duration+.02);
+  return oscillator;
+}
 export function createAudio(read, onTick, onState=()=>{}) {
-  let ctx=null, master=null, compressor=null, timer=null, enabled=false, step=0, volume=.35, generation=0,nextBeat=0;
+  let ctx=null, master=null, timer=null, enabled=false, step=0, volume=.35, generation=0,nextBeat=0;
   const voices=new Set();
   function note(n,when){
     if(voices.size>=MAX_VOICES || !ctx || !master)return false;
-    const oscillator=ctx.createOscillator(), gain=ctx.createGain();
-    oscillator.type=n.wave;oscillator.frequency.value=n.frequency;
-    const pan=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
-    const attack=Math.min(n.role==='pad'?.3:.035,n.duration/4);
-    gain.gain.setValueAtTime(.0001,when);
-    gain.gain.exponentialRampToValueAtTime(n.gain,when+attack);
-    gain.gain.exponentialRampToValueAtTime(.0001,when+n.duration);
-    oscillator.connect(gain);if(pan){pan.pan.value=n.pan;gain.connect(pan);pan.connect(master);}else gain.connect(master);
-    voices.add(oscillator);
-    oscillator.onended=()=>{voices.delete(oscillator);oscillator.disconnect();gain.disconnect();pan?.disconnect();};
-    oscillator.start(when);oscillator.stop(when+n.duration+.02);return true;
+    voices.add(scheduleNote(ctx,master,n,when,oscillator=>voices.delete(oscillator)));
+    return true;
   }
   function silence(){
     if(ctx&&master)master.gain.setTargetAtTime(0,ctx.currentTime,.025);
@@ -67,12 +78,7 @@ export function createAudio(read, onTick, onState=()=>{}) {
       // Supported platforms may treat this as media playback rather than incidental audio.
       try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
       if(!ctx){ctx=new Audio();ctx.addEventListener('statechange',stateChanged);}
-      if(!master){
-        master=ctx.createGain();master.gain.value=0;
-        compressor=ctx.createDynamicsCompressor();
-        compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=4;
-        master.connect(compressor);compressor.connect(ctx.destination);
-      }
+      if(!master)master=createScoreBus(ctx,ctx.destination);
       await ctx.resume();
       if(token!==generation)return false;
       enabled=true;step=0;restart();return true;

@@ -8,7 +8,8 @@ import {once} from 'node:events';
 
 const profile=await mkdtemp(join(tmpdir(),'rail-chrome-'));
 const url='http://127.0.0.1:8765/tests/browser-smoke.html';
-const chrome=spawn('google-chrome',['--headless','--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--window-size=900,700','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,url],{stdio:['ignore','ignore','pipe']});
+// The smoke harness uses scripted clicks. Production still requires a user gesture.
+const chrome=spawn('google-chrome',['--headless','--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-background-networking','--autoplay-policy=no-user-gesture-required','--no-first-run','--window-size=900,700','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,url],{stdio:['ignore','ignore','pipe']});
 let stderr='',socket,spawnError=null;
 chrome.stderr.on('data',data=>{stderr=(stderr+data.toString()).slice(-4000);});
 chrome.on('error',error=>{spawnError=error;});
