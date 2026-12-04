@@ -4,9 +4,10 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.6 — Replay video
+## Current release: 0.7 — Atlas and globe
 
 - Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional detailed railway tracks from Väylävirasto.
+- Explore Finland on a world map and a rotatable globe. Follow one train into a close view with optional official aerial imagery and local rail detail. Load nearby weather-station observations for the live or historical map time.
 - Visual rings show recently scheduled music notes; official train category shapes original synth timbre and register.
 - Original Nordic ambient, Rail pulse and Midnight chamber synthesis; lead, bass, harmony and counterpoint, fleet or single-train focus, user-initiated sound, volume and stereo positioning.
 - Replay a single train, or import a whole Finnish calendar day of GPS observations from daily ZIP/JSON/gzip files (locally in a worker). Includes day overview, synchronized 2D/3D/audio, 60-second full-span playback, optional historical train types, and an explicitly synthetic whole-day demo.
@@ -15,6 +16,8 @@
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
 
 Switch between the lightweight 2D atlas and a perspective WebGL scene with ground-level GPS dots in replay, symbolic models in live mode, day/night themes, orbit/follow controls and a wide Cinema view. The country is a stylized flat model, not surveyed elevation, buildings or actual train consists. No WebGL means automatic 2D fallback. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
+
+Use **World map**, then **−**, to open the globe. Select a train and use **Follow selected** for a close view. **Aerial detail** shows roofs and tree cover in the available overhead imagery. **Load weather** queries nearby FMI stations for the current time or the historical playhead. See [map controls and sources](guides/SCENE.md).
 
 ## Run locally
 
