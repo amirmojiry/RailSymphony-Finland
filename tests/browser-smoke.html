@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>RailSymphony local browser smoke</title>
+<body><output id="result">PENDING</output><iframe id="site" src="../docs/?mode=demo&amp;tracks=off" title="Local demo" width="1000" height="800"></iframe>
+<script>
+const result=document.getElementById('result'), frame=document.getElementById('site');
+function check(ok,msg){if(!ok)throw new Error(msg);}
+frame.addEventListener('load',()=>{
+ try{
+  const d=frame.contentDocument, $=id=>d.getElementById(id);
+  check($('status').textContent.includes('synthetic'),'demo status');
+  check(Number($('count').textContent)===9,'demo count');
+  check(d.querySelectorAll('#markers .marker').length===9,'map markers');
+  check(!$('show-tracks').checked,'no remote WMS in demo');
+  $('zoom-in').click();check(Number($('map').getAttribute('viewBox').split(' ')[2])<640,'zoom');
+  $('map-reset').click();check($('map').getAttribute('viewBox')==='0 0 640 760','reset');
+  const first=d.querySelector('#trains button');first.click();
+  check(!$('follow').disabled,'selection enables follow');
+  $('follow').click();check($('follow').getAttribute('aria-pressed')==='true','follow');
+  check(Number($('map').getAttribute('viewBox').split(' ')[2])<640,'follow zoom');
+  $('pan-right').click();check($('follow').getAttribute('aria-pressed')==='false','manual pan disables follow');
+  const map=$('map');map.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+  check(map.getAttribute('viewBox')==='0 0 640 760','keyboard reset');
+  $('category-filter').value='freight';$('category-filter').dispatchEvent(new frame.contentWindow.Event('change'));
+  check(d.querySelectorAll('#markers .marker').length===0,'type filter excludes unknown demo');
+  $('category-filter').value='unknown';$('category-filter').dispatchEvent(new frame.contentWindow.Event('change'));
+  check(d.querySelectorAll('#markers .marker').length===9,'unknown demo');
+  // Guard the replay-mode smoke against accidental external calls.
+  let requests=0;frame.contentWindow.fetch=()=>{requests++;return Promise.reject(new Error('Unexpected external request in demo smoke'));};
+  $('replay').click();check(!$('replay-panel').hidden,'replay controls');
+  $('demo').click();check($('status').textContent.includes('synthetic'),'return to demo');
+  check(requests===0,'no external request on mode toggle');
+  result.textContent='SMOKE_PASS';
+ }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}
+},{once:true});
+</script></body></html>

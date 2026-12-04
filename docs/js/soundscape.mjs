@@ -21,11 +21,23 @@ export function audibleRows(rows, now, scope='fleet', selected=null) {
 function pitch(row,scale) {
   return Math.round(clamp((row.lat-59.8)/10.5,0,1)*(scale.length-1));
 }
+export function timbreFor(group){
+  switch(group){
+    case 'intercity':return {wave:'sine',shift:0,instrument:'soft keys'};
+    case 'pendolino':return {wave:'triangle',shift:12,instrument:'high strings'};
+    case 'freight':return {wave:'triangle',shift:-12,instrument:'low cello'};
+    case 'commuter':return {wave:'triangle',shift:0,instrument:'short pluck'};
+    case 'long-distance':return {wave:'sine',shift:0,instrument:'bell tone'};
+    default:return null;
+  }
+}
 function event(row,midi,role,settings,duration,gain,offset=0) {
-  return {id:row.id,train:row.train,role,frequency:440*2**((midi-69)/12),
+  const timbre=timbreFor(row.group),melodic=role==='lead'||role==='echo';
+  const register=melodic&&timbre?clamp(midi+timbre.shift,24,89):midi;
+  return {id:row.id,train:row.train,role,instrument:melodic?timbre?.instrument??'base synth':role,frequency:440*2**((register-69)/12),
     pan:clamp((row.lon-25.5)/6,-.9,.9)*(role==='bass'?.35:1),
-    duration:clamp(duration,.12,4.2),gain:clamp(gain,.001,.12),offset,
-    wave:role==='lead'||role==='echo'?settings.wave:role==='bass'?settings.bass:settings.pad};
+    duration:clamp(duration*(melodic&&row.group==='commuter'?.55:1),.12,4.2),gain:clamp(gain,.001,.12),offset,
+    wave:melodic?timbre?.wave??settings.wave:role==='bass'?settings.bass:settings.pad};
 }
 export function planBeat({rows,now,style='ambient',scope='fleet',selected=null,step=0,allow=true}) {
   if(!STYLES.includes(style))style='ambient';

@@ -4,15 +4,16 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.2.1 — background listening
+## Current release: 0.3 — Rail Atlas
 
-- Live nationwide GPS observations, speed, sample freshness, searchable list and map selection.
+- Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional official generalized railway network.
+- Visual rings show recently scheduled music notes; official train category shapes original synth timbre and register.
 - Original Nordic ambient, Rail pulse and Midnight chamber synthesis; lead, bass, harmony and counterpoint, fleet or single-train focus, user-initiated sound, volume and stereo positioning.
 - Replay a single train by Finnish departure date and train number; playback speed and timeline controls.
 - Explicit synthetic demo for offline development or API outages; never substituted for live data.
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
 
-This is a simplified 2D map, not the full Mini Tokyo 3D vision. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
+This is a zoomable 2D map with an independent camera model, not yet a full Mini Tokyo 3D experience. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
 
 ## Run locally
 
@@ -24,7 +25,7 @@ python3 -m http.server 8000 --directory docs
 node --test tests/*.test.mjs
 ```
 
-Open via HTTP rather than file:// because browsers restrict ES module loading from file URLs. Enable sound with a click; browsers block autoplay. Music continues when switching tabs or apps where the browser permits, with a Resume sound control after interruptions. Mute to stop background updates. Use Demo to test without a working feed.
+Open via HTTP rather than file:// because browsers restrict ES module loading from file URLs. Enable sound with a click; browsers block autoplay. Music continues when switching tabs or apps where the browser permits, with a Resume sound control after interruptions. Mute to stop background updates. Use Demo to test without a working feed; open ?mode=demo for a synthetic, network-independent start.
 
 ## Deploy
 
@@ -36,6 +37,6 @@ Read [AGENTS.md](AGENTS.md), [SKILLS.md](SKILLS.md) and [development guide](guid
 
 ## Data and credits
 
-Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/), license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GPS data is validated, filtered, projected and sonified. See [data contract](guides/DATA.md). Map: Natural Earth public domain; see [terms](https://www.naturalearthdata.com/about/terms-of-use/). Original procedural audio; no samples, borrowed recordings or source code from Mini Tokyo 3D or Train Jazz. They are inspiration, not dependencies.
+Source: [Fintraffic / digitraffic.fi](https://www.digitraffic.fi/en/railway-traffic/), license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). GPS data is validated, filtered, projected and sonified. See [data contract](guides/DATA.md). Map: Natural Earth public domain; see [terms](https://www.naturalearthdata.com/about/terms-of-use/). Generalized rail network: Väylävirasto, [WMS](https://avoinapi.vaylapilvi.fi/vaylatiedot/ows), CC BY 4.0 (recolored and scaled). Original procedural audio; no samples, borrowed recordings or source code from Mini Tokyo 3D or Train Jazz. They are inspiration, not dependencies.
 
 Source code licensing is not specified yet; public repository visibility alone does not grant an open-source license. Maintainer to choose.

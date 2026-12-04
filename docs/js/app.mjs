@@ -2,9 +2,15 @@ import {API,POLL_MS,FRESH_MS,MAX_AGE_MS,normalize,latest,classify,summarize,hist
 import {createMap} from './map.mjs';
 import {createAudio} from './audio.mjs';
 import {shouldPollLive,shouldPauseReplay} from './playback-policy.mjs';
+import {METADATA_URL,STATIONS_URL,METADATA_INTERVAL,METADATA_MAX_AGE,normalizeMetadata,normalizeStations,metadataAt,enrichRows,latestActual,trainLabel,stationLabel,GROUP_LABELS} from './metadata.mjs';
 const $=id=>document.getElementById(id);
 let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
+let metadata=new Map(),stationIndex=new Map(),metadataUpdated=0,metadataNext=0,stationsNext=0,metadataRequest=null,stationRequest=null,metadataError=false,soundingIds=[];
 const map=createMap(selectTrain);
+function infoFor(id){return mode==='live'?metadataAt(metadata,metadataUpdated,Date.now(),id):null;}
+function richRows(input,wall){return mode==='live'?enrichRows(input,metadata,metadataUpdated,wall):input;}
+$('show-tracks').addEventListener('change',()=>map.setTracks($('show-tracks').checked));
+$('show-stations').addEventListener('change',()=>map.setStationVisibility($('show-stations').checked));
 function selectTrain(id){selected=id;render(true);if($('scope').value==='selected')audio.reset();}
 const status=(text,state='')=>{$('status').textContent=text;$('status').dataset.state=state;};
 const now=()=>mode==='replay'?cursor:Date.now();
@@ -19,14 +25,16 @@ function scoreInput(aheadMs=0){
     const observation=atTime(history,time);
     return {...common,rows:observation?[observation]:[],now:time,selected:observation?.id??selected,allow:playing&&time<end};
   }
-  return {...common,rows,now:wall,allow:ready&&wall-lastSuccess<=FRESH_MS};
+  return {...common,rows:richRows(rows,wall),now:wall,allow:ready&&wall-lastSuccess<=FRESH_MS};
 }
 const audio=createAudio(scoreInput,(bpm,active,step,events)=>{
+  soundingIds=active?[...new Set(events.map(e=>e.id))]:[];
   if(document.hidden)return;
+  map.setSounding(soundingIds);
   $('wave').classList.toggle('active',active);
   for(let i=0;i<bars.length;i++)bars[i].style.height=active?(16+65*Math.abs(Math.sin(i*.7+step)*Math.cos(i*.19+step*.4)))+'%':'12%';
   $('tempo').textContent=bpm===null?'—':String(bpm);
-  $('sounding').textContent=active?'Scheduled: '+events.map(e=>'#'+e.train+' '+e.role).join(' · '):'No notes scheduled';
+  $('sounding').textContent=active?'Scheduled: '+events.map(e=>'#'+e.train+' '+e.role+(e.instrument?' / '+e.instrument:'')).join(' · '):'No notes scheduled';
 },updateSoundState);
 function updateSoundState(state){
   const enabled=audio.enabled;
@@ -58,33 +66,63 @@ function displayRow(r){
 let lastListKey='';
 function render(force=false){
   if(document.hidden)return;
-  const t=now(),visible=rows.filter(r=>classify(r,t)!=='expired'),metrics=summarize(rows,t);
+  const t=now(),visible=richRows(rows,Date.now()).filter(r=>classify(r,t)!=='expired').map(r=>({...r,label:trainLabel(r,infoFor(r.id))})),metrics=summarize(rows,t);
   $('count').textContent=String(metrics.count);$('moving').textContent=String(metrics.moving);$('speed').textContent=metrics.mean??'—';
-  map.render(visible,t,selected);
+  const category=$('category-filter').value;
+  const typed=visible.filter(r=>category==='all'||(r.group??'unknown')===category);
+  map.setSounding(soundingIds);map.render(typed,t,selected);
   const r=visible.find(r=>r.id===selected);
-  $('detail-title').textContent=r?'Train '+r.train:'Select a train';
+  $('detail-title').textContent=r?r.label:'Select a train';
   $('detail').textContent=r?(mode==='demo'?'Synthetic observation · ':'')+displayRow(r)+' · '+r.date+' · '+formatTime(r.ms)+' (Finland) · '+r.lat.toFixed(4)+', '+r.lon.toFixed(4):'Choose a marker or a train in the list to inspect its latest observation.';
-  const query=$('search').value.trim(),filter=$('filter').value;
-  const listed=visible.filter(r=>(!query||String(r.train).includes(query))&&(filter==='all'||classify(r,t)===filter));
+  const m=r?infoFor(r.id):null,delay=latestActual(m,t);
+  $('train-info').hidden=!r||!m;
+  $('train-category').textContent=m?(m.category??GROUP_LABELS[m.group])+(m.cancelled?' · cancelled schedule':''):'—';
+  $('train-route').textContent=m?stationLabel(stationIndex,m.origin)+' → '+stationLabel(stationIndex,m.destination):'—';
+  $('train-delay').textContent=delay?.minutes==null?'Not reported':(delay.minutes>0?'+'+delay.minutes:delay.minutes===0?'0':String(delay.minutes))+' min';
+  $('train-delay-at').textContent=delay?stationLabel(stationIndex,delay.station)+' · '+formatTime(delay.ms)+' (FI)':'—';
+  $('station-status').textContent=stationIndex.size?stationIndex.size+' official Finnish rail locations loaded; passenger stops shown.':mode==='demo'?'No official station lookup in Demo.':'Station metadata not loaded yet; city labels are approximate.';
+  $('metadata-status').textContent=mode!=='live'?'Timetable details are available in Live mode only.':metadataError?'Timetable feed unavailable; GPS and base audio remain independent.':metadataUpdated&&Date.now()-metadataUpdated<=METADATA_MAX_AGE?'Timetable refreshed '+formatTime(metadataUpdated)+' (FI). Delay is the last actual station event, not a current arrival forecast.':'Waiting for official timetable metadata.';
+  const query=$('search').value.trim().toLowerCase(),filter=$('filter').value;
+  const listed=typed.filter(r=>(!query||r.label.toLowerCase().includes(query))&&(filter==='all'||classify(r,t)===filter));
   $('list-count').textContent=listed.length+' observation'+(listed.length===1?'':'s');
-  const key=listed.map(r=>r.id+':'+r.ms+':'+classify(r,t)+':'+(r.id===selected)).join('|');
+  const key=listed.map(r=>r.id+':'+r.ms+':'+r.label+':'+(r.group??'unknown')+':'+classify(r,t)+':'+(r.id===selected)).join('|');
   if(force||key!==lastListKey){
     const focused=document.activeElement?.dataset?.id;
-    const nodes=listed.map(r=>{const b=document.createElement('button'),name=document.createElement('span'),info=document.createElement('span');name.textContent='Train '+r.train;info.textContent=Math.round(r.speed)+' km/h · '+classify(r,t);b.dataset.id=r.id;b.type='button';b.setAttribute('aria-pressed',String(r.id===selected));b.append(name,info);b.addEventListener('click',()=>selectTrain(r.id));return b;});
+    const nodes=listed.map(r=>{const b=document.createElement('button'),name=document.createElement('span'),info=document.createElement('span');name.textContent=r.label;info.textContent=Math.round(r.speed)+' km/h · '+classify(r,t);b.dataset.id=r.id;b.type='button';b.setAttribute('aria-pressed',String(r.id===selected));b.append(name,info);b.addEventListener('click',()=>selectTrain(r.id));return b;});
     $('trains').replaceChildren(...nodes);if(focused)nodes.find(n=>n.dataset.id===focused)?.focus({preventScroll:true});lastListKey=key;
   }
 }
-$('search').addEventListener('input',()=>render(true));$('filter').addEventListener('change',()=>render(true));
+$('search').addEventListener('input',()=>render(true));$('filter').addEventListener('change',()=>render(true));$('category-filter').addEventListener('change',()=>render(true));
 function cancelFetch(){request?.abort();request=null;}
-async function get(url, signal){
-  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.1'},credentials:'omit',signal});
+async function getJson(url, signal){
+  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.3'},credentials:'omit',signal});
   if(!response.ok){const e=new Error('HTTP '+response.status);e.retryAfter=response.headers.get('Retry-After');throw e;}
-  const raw=await response.json();const data=normalize(raw);
+  return response.json();
+}
+async function get(url,signal){
+  const raw=await getJson(url,signal);const data=normalize(raw);
   if(raw.length&&!data.length)throw new Error('Unexpected GPS data format');
   return data;
 }
 function canPoll(){return shouldPollLive(mode,document.hidden,audio.enabled);}
-function pauseLive(){clearTimeout(pollTimer);cancelFetch();ready=false;status('Live feed paused while tab is hidden and sound is off','');}
+function cancelMetadata(){metadataRequest?.abort();metadataRequest=null;stationRequest?.abort();stationRequest=null;}
+async function refreshMetadata(){
+  if(!canPoll()||metadataRequest||Date.now()<metadataNext)return;
+  const controller=new AbortController();metadataRequest=controller;metadataNext=Date.now()+METADATA_INTERVAL;
+  const timeout=setTimeout(()=>controller.abort(),15_000);
+  try{const data=normalizeMetadata(await getJson(METADATA_URL,controller.signal));if(metadataRequest!==controller||!canPoll())return;metadata=data;metadataUpdated=Date.now();metadataError=false;render(true);}
+  catch(e){if(metadataRequest===controller&&canPoll()){metadataError=true;metadataNext=Date.now()+Math.max(METADATA_INTERVAL,retryDelay(2,e.retryAfter));render(true);}}
+  finally{clearTimeout(timeout);if(metadataRequest===controller)metadataRequest=null;}
+}
+async function refreshStations(){
+  if(mode==='demo'||document.hidden||stationRequest||Date.now()<stationsNext||stationIndex.size)return;
+  const controller=new AbortController();stationRequest=controller;stationsNext=Date.now()+1_800_000;
+  const timeout=setTimeout(()=>controller.abort(),12_000);
+  try{const data=normalizeStations(await getJson(STATIONS_URL,controller.signal));if(stationRequest!==controller)return;stationIndex=data;map.setStations(data);render(true);}
+  catch(e){if(stationRequest===controller)stationsNext=Date.now()+Math.max(1_800_000,retryDelay(2,e.retryAfter));}
+  finally{clearTimeout(timeout);if(stationRequest===controller)stationRequest=null;}
+}
+function pauseLive(){clearTimeout(pollTimer);cancelFetch();cancelMetadata();ready=false;status('Live feed paused while tab is hidden and sound is off','');}
 function schedule(){clearTimeout(pollTimer);if(canPoll()&&!request)pollTimer=setTimeout(poll,Math.max(0,nextPollAt-Date.now()));}
 async function poll(){
   if(!canPoll()||request)return;
@@ -96,7 +134,7 @@ async function poll(){
     const data=await get(API+'/latest',controller.signal);
     if(token!==epoch||!canPoll()||request!==controller)return;
     rows=latest(data);lastSuccess=Date.now();ready=true;failures=0;
-    status('Live GPS · refreshed '+formatTime(lastSuccess).split(', ').at(-1)+' Finnish time','live');render();
+    status('Live GPS · refreshed '+formatTime(lastSuccess).split(', ').at(-1)+' Finnish time','live');render();void refreshMetadata();void refreshStations();
   }catch(e){
     if(token!==epoch||!canPoll()||request!==controller)return;
     ready=false;audio.reset();failures++;delay=retryDelay(failures,e.retryAfter);
@@ -119,11 +157,11 @@ function replayFrame(){
   render();
 }
 function switchMode(next){
-  ++epoch;cancelFetch();clearTimeout(pollTimer);stopPlayback();stopSound();
+  ++epoch;cancelFetch();cancelMetadata();clearTimeout(pollTimer);stopPlayback();stopSound();
   mode=next;rows=[];history=[];selected=null;ready=false;lastSuccess=0;failures=0;lastListKey='';
   for(const m of ['live','replay','demo'])$(m).setAttribute('aria-pressed',String(m===mode));
   $('replay-panel').hidden=mode!=='replay';$('playback').hidden=true;$('map-title').textContent=mode==='live'?'Live rail activity':mode==='demo'?'Synthetic demo':'Historical journey';
-  map.track([]);$('map').classList.toggle('replaying',mode==='replay');render(true);
+  map.track([]);map.reset();$('category-filter').value='all';$('map').classList.toggle('replaying',mode==='replay');render(true);
   if(mode==='live'){status('Connecting to Digitraffic…');poll();}
   else if(mode==='demo'){rows=demoRows(Date.now());status('Demo · synthetic data, not real trains','demo');render(true);}
   else status('Replay · select a departure date and train number','demo');
@@ -142,7 +180,7 @@ $('history-form').addEventListener('submit',async e=>{
     if(token!==epoch)return;
     history=historyRows(data,date,train);
     if(!history.length){status('No GPS observations for this departure date and train','error');return;}
-    cursor=history[0].ms;map.track(history);$('playback').hidden=false;replayFrame();
+    cursor=history[0].ms;map.track(history);$('playback').hidden=false;replayFrame();void refreshStations();
   }catch(err){if(token===epoch)status('Could not load journey · '+err.message,'error');}
   finally{clearTimeout(timeout);if(request===controller)request=null;}
 });
@@ -160,11 +198,15 @@ document.addEventListener('visibilitychange',()=>{
     if(shouldPauseReplay(true,audio.enabled))stopPlayback();
     return;
   }
-  if(mode==='live')schedule();
+  if(mode==='live'){schedule();void refreshStations();}
   if(mode==='replay'&&history.length)replayFrame();else render(true);
   if(audio.enabled)void resumeSound();
 });
-window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();stopPlayback();stopSound();ready=false;});
+window.addEventListener('pagehide',()=>{clearTimeout(pollTimer);cancelFetch();cancelMetadata();stopPlayback();stopSound();ready=false;});
 window.addEventListener('pageshow',e=>{if(e.persisted&&mode==='live')schedule();});
 setInterval(()=>{if(document.hidden)return;if(mode==='demo')rows=demoRows(Date.now());if(mode!=='replay')render();},5000);
-switchMode('live');
+const params=new URLSearchParams(location.search);
+const initialMode=params.get('mode')==='demo'?'demo':'live';
+if(initialMode==='demo'||params.get('tracks')==='off')$('show-tracks').checked=false;
+map.setTracks($('show-tracks').checked);map.setStationVisibility($('show-stations').checked);
+switchMode(initialMode);

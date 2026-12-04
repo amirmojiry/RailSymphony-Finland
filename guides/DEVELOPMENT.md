@@ -11,7 +11,7 @@ Open localhost:8000. Demo is available without live data. Never make live networ
 
 ## Manual smoke test
 1. Open at desktop and mobile widths; tab through controls, select a train by keyboard and click a marker.
-2. Live: verify actual GPS request, timestamp, moving/old states, search/filter, attribution. Verify Digitraffic CORS for Pages origin in developer tools; no credentials or user identifiers.
+2. Live: verify actual GPS request, timestamp, moving/old states, search/type filter, official timetable names, route, last actual delay, attribution and optional official WMS. Zoom/pan/follow/reset with keyboard, buttons, pointer and touch; confirm missing metadata/layer does not block GPS. Verify Digitraffic CORS for Pages origin in developer tools; no credentials or user identifiers.
 3. Block the network: clear error and aging of retained observations; no fabricated live positions. Restore and verify retry.
 4. Demo: visible synthetic label; enable, mute, adjust volume and change among all three soundscapes; compare fleet and selected-train scope (silence if no fresh selection), confirm displayed note train IDs and roles, listen for clipping and switch tabs and applications to confirm audio continues where supported; return and mute; test interruption/resume, hidden tabs with sound off (polling pauses), and page exit.
 5. Replay: load a train/date with known GPS, try nonexistent data, seek, play/pause, change speed, inspect gap behavior.
@@ -28,3 +28,6 @@ Only initial bootstrap may create main directly. Every change starts from curren
 - Deploy from branch rather than adding a second custom deployment workflow. Check built-in Pages deployment and open the public URL.
 
 Administrative settings may need the owner UI; documentation does not constitute enforcement. Never state settings are active without checking.
+
+## Dependency-free browser smoke
+CI runs a small HTML harness against the static site in installed headless Chrome using Demo (no external API). It checks map selection, zoom, follow, manual pan, keyboard reset, type filtering and replay controls without external calls. No extra job, npm install or browser download; real GPS/WMS/CORS, touch, sound quality and background listening remain manual checks.
