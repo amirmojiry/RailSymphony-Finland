@@ -113,6 +113,16 @@ frame.addEventListener('load',async()=>{
       }finally{await audio.close();}
     }finally{media.removeAttribute('src');media.load();URL.revokeObjectURL(url);}
   }
+  win.fetch=async url=>{
+    const time=Date.parse('2026-02-17T10:00:00Z');
+    const journey=[0,60].map((offset,i)=>({departureDate:'2026-02-17',trainNumber:42,
+      timestamp:new Date(time+offset*1000).toISOString(),location:{coordinates:[24+i/100,63]},speed:100}));
+    return new win.Response(JSON.stringify(String(url).includes('/train-locations/2026-02-17/42')?journey:[]));
+  };
+  $('replay').click();$('date').value='2026-02-17';$('number').value='42';
+  $('history-form').requestSubmit();
+  for(let i=0;i<80&&$('video-export').hidden;i++)await new Promise(resolve=>setTimeout(resolve,25));
+  check(!$('video-export').hidden&&$('status').textContent.includes('historical GPS'),'video is offered for a single historical journey');
   result.textContent='SMOKE_PASS';
  }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}
 },{once:true});

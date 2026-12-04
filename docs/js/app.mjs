@@ -32,6 +32,7 @@ const video=bindVideoPanel(part=>{
   if(scope==='selected'&&!focus)throw Error('Select a train or choose All moving trains for the music.');
   return {range:span,style:$('style').value,scope,selected:focus,singleTrain:train?.train,synthetic:archive?.synthetic??false,
     filename:archive?(archive.synthetic?'demo-':'')+archive.date:train.date+'-train-'+train.train,
+    history:train?journey.filter(row=>row.ms>=span.start):[],
     snapshot:archive?time=>nationalRows(rowsAt(archive,time),types):time=>journeySnapshot(journey,time)};
 },()=>{stopPlayback();stopSound();replayFrame();});
 function rateFor(r){const value=$('rate').value;return value==='span60'?spanSpeed(r.start,r.end):[10,60,240,720].includes(Number(value))?Number(value):60;}

@@ -79,6 +79,7 @@ export function createVideoFrame(canvas,{railImage,history=[],synthetic=false,si
   text(bg,railImage?'Tracks Väylävirasto · CC BY 4.0 · outline Natural Earth':'Map outline Natural Earth',x,ui.creditY+36,23,'#bdd0d3');
   if(railImage)text(bg,'Track snapshot 4 Dec 2026 · styled for video',x,ui.creditY+70,23,'#bdd0d3');
   const routes=splitTrack(history).filter(segment=>segment.length>1).map(segment=>segment.map(row=>({ms:row.ms,point:project(row.lon,row.lat)})));
+  if(routes.length)text(bg,'Dashed line connects GPS samples',x,ui.creditY+(railImage?104:70),23,'#bdd0d3');
   return ({now,rows,progress,sounding})=>{
     ctx.drawImage(base,0,0);
     ctx.save();ctx.translate(left,top);ctx.scale(scale,scale);
