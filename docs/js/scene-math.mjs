@@ -8,6 +8,10 @@ export function orbitCamera(value={}){
   return {x:clamp(n(value.x,0),-320,320),z:clamp(n(value.z,0),-380,380),zoom:clamp(n(value.zoom,1),1,8),
     azimuth:wrap(n(value.azimuth,-28)),elevation:clamp(n(value.elevation,55),28,85)};
 }
+export function panOrbitCamera(value,dx,dz){
+  const c=orbitCamera(value),a=radians(c.azimuth);
+  return orbitCamera({...c,x:c.x+dx*Math.cos(a)+dz*Math.sin(a),z:c.z-dx*Math.sin(a)+dz*Math.cos(a)});
+}
 export function geoPoint(lon,lat,height=0){const [x,z]=project(lon,lat);return [x-320,height,z-380];}
 export function cameraPose(camera,aspect){
   const c=orbitCamera(camera),a=clamp(Number.isFinite(aspect)?aspect:1,.25,4);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {orbitCamera,viewProjection,projectPoint,geoPoint,triangulate,polygonArea,pickTrain,trainShape} from '../docs/js/scene-math.mjs';
+import {orbitCamera,panOrbitCamera,viewProjection,projectPoint,geoPoint,triangulate,polygonArea,pickTrain,trainShape} from '../docs/js/scene-math.mjs';
 import {boundary} from '../docs/js/geography.mjs';
 import {baseGeometry,trainGeometry} from '../docs/js/scene-geometry.mjs';
 test('perspective camera centers target, preserves finite values and clamps controls',()=>{
@@ -34,4 +34,10 @@ test('symbolic train geometry handles category, selected/scheduled highlights an
  const [x,,z]=geoPoint(row.lon,row.lat);assert.equal(g.points[0].position[0],x);assert.equal(g.points[0].position[2],z);
  assert.equal(trainGeometry([row],now,null,new Set()).lines.length,0);
  const day=baseGeometry('day'),night=baseGeometry('night');assert.ok(day.tris.length>0&&day.tris.every(Number.isFinite));assert.notDeepEqual(day.tris,night.tris);
+});
+
+test('pan respects camera azimuth and world bounds',()=>{
+ const c=orbitCamera({azimuth:90,zoom:4});
+ const p=panOrbitCamera(c,40,0);assert.ok(Math.abs(p.x)<1e-8&&Math.abs(p.z+40)<1e-8);
+ assert.equal(panOrbitCamera(c,0,5000).x,320);
 });

@@ -19,11 +19,11 @@ function box(out,x,y,z,w,h,d,color){
   quad(out,a,e,c,b,shade(color,.5));
 }
 const flat=boundary.map(([lon,lat])=>{const [x,,z]=geoPoint(lon,lat);return [x,z];});
-const landTriangles=triangulate(flat);
+let landTriangles=null;
 export function baseGeometry(theme,stationIndex=new Map(),showStations=true,history=[]){
   const c=themeColors(theme),tris=[],lines=[];
   quad(tris,[-340,-8,-400],[340,-8,-400],[340,-8,400],[-340,-8,400],c.sea);
-  for(const tri of landTriangles)triangle(tris,...tri.map(([x,z])=>[x,0,z]),c.land);
+  for(const tri of (landTriangles??=triangulate(flat)))triangle(tris,...tri.map(([x,z])=>[x,0,z]),c.land);
   for(let i=0;i<flat.length-1;i++){
     const [x,z]=flat[i],[u,v]=flat[i+1];
     quad(tris,[x,-8,z],[u,-8,v],[u,0,v],[x,0,z],c.edge);

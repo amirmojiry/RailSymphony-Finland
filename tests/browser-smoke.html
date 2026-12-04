@@ -42,12 +42,15 @@ frame.addEventListener('load',()=>{
   d.querySelector('#trains button').click();$('scene-follow').click();
   check($('scene-follow').getAttribute('aria-pressed')==='true','3D follow');
   $('scene-left').click();check($('scene-follow').getAttribute('aria-pressed')==='false','manual orbit cancels follow');
+  $('scene-drag').value='pan';check($('scene-drag').value==='pan','pan mode available');
+  const before=Number(canvas.dataset.frames);canvas.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'ArrowRight',shiftKey:true,bubbles:true}));check(Number(canvas.dataset.frames)>before,'keyboard pan redraw');
   $('scene-theme').value='day';$('scene-theme').dispatchEvent(new frame.contentWindow.Event('change'));
   $('scene-cinema').click();check($('workspace').classList.contains('cinema'),'cinema layout');
   $('view-2d').click();check(!$('map').hidden&&$('scene-stage').hidden,'return to 2D');
   $('view-3d').click();check(!$('scene-stage').hidden,'return to 3D');
   canvas.dispatchEvent(new frame.contentWindow.Event('webglcontextlost',{cancelable:true}));
   check(!$('map').hidden&&$('view-3d').disabled,'context loss fallback');
+  check(d.querySelectorAll('#markers .marker').length===9,'2D fallback retains observations');
   check(requests===0,'3D smoke stays offline');
   result.textContent='SMOKE_PASS';
  }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}

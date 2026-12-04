@@ -1,7 +1,7 @@
 # Architecture
 
 ## Static-first decision
-Version 0.4 uses native ES modules, SVG, WebGL and Web Audio. It requires no npm install, bundler, server or CDN. The optional official rail network uses a single external WMS image. This is a deliberate MVP trade-off: 2D and a lightweight original 3D renderer, with no framework or map SDK. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
+Version 0.4 uses native ES modules, SVG, WebGL and Web Audio. It requires no npm install, bundler, server or CDN. The optional official rail network uses the same external WMS image in each renderer. This is a deliberate MVP trade-off: 2D and a lightweight original 3D renderer, with no framework or map SDK. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
 
 ## Modules
 - core.mjs: pure data validation, stable identity, freshness, history, projection, metrics, note mapping.

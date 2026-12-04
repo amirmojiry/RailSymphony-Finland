@@ -63,10 +63,10 @@
         </div>
         <div id="scene-controls" class="scene-controls" hidden aria-label="3D camera controls">
           <div class="map-buttons" role="group" aria-label="3D camera"><button type="button" id="scene-left" aria-label="Rotate left">↶</button><button type="button" id="scene-right" aria-label="Rotate right">↷</button><button type="button" id="scene-tilt-up" aria-label="Tilt higher">↑</button><button type="button" id="scene-tilt-down" aria-label="Tilt lower">↓</button><button type="button" id="scene-zoom-in" aria-label="3D zoom in">+</button><button type="button" id="scene-zoom-out" aria-label="3D zoom out">−</button><button type="button" id="scene-reset">Reset</button><output id="scene-zoom">1×</output></div>
-          <button type="button" id="scene-follow" aria-pressed="false" disabled>Follow selected</button><button type="button" id="scene-orbit" aria-pressed="false">Auto orbit</button><button type="button" id="scene-cinema" aria-pressed="false">Cinema view</button><label>Light <select id="scene-theme"><option value="night">Nordic night</option><option value="day">Daylight</option></select></label>
+          <button type="button" id="scene-follow" aria-pressed="false" disabled>Follow selected</button><button type="button" id="scene-orbit" aria-pressed="false">Auto orbit</button><button type="button" id="scene-cinema" aria-pressed="false">Cinema view</button><label>Drag <select id="scene-drag"><option value="orbit">Orbit</option><option value="pan">Pan</option></select></label><label>Light <select id="scene-theme"><option value="night">Nordic night</option><option value="day">Daylight</option></select></label>
         </div>
         <div id="scene-stage" class="scene-stage" hidden>
-          <canvas id="scene-canvas" tabindex="0" aria-label="Perspective railway map. Drag or use arrows to rotate; plus and minus to zoom. Select trains using the accessible list."></canvas><div id="scene-labels" aria-hidden="true"></div>
+          <canvas id="scene-canvas" tabindex="0" aria-label="Perspective railway map. Drag or use arrows to rotate; Shift and arrows to pan; plus and minus to zoom. Select trains using the accessible list."></canvas><div id="scene-labels" aria-hidden="true"></div>
           <div class="scene-overlay"><span>MINI FINLAND / 3D</span><span>GPS · symbolic trains</span></div>
           <p id="scene-rail-status" class="scene-rail-status" role="status">Rail texture not loaded.</p>
         </div>

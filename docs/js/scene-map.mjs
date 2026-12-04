@@ -1,6 +1,6 @@
 import {createMap} from './map.mjs';
 import {createScene} from './scene-webgl.mjs';
-import {orbitCamera,geoPoint} from './scene-math.mjs';
+import {orbitCamera,geoPoint,panOrbitCamera} from './scene-math.mjs';
 import {classify} from './core.mjs';
 
 // Adapter preserves the existing app/polling/audio interface. Only the active view draws.
@@ -32,7 +32,7 @@ export function createSceneMap(onSelect){
     if(follow){const [x,,z]=geoPoint(r.lon,r.lat);camera=orbitCamera({...camera,x,z,zoom:Math.max(4,camera.zoom)});}
   }
   function refresh(){
-    if(view==='3d'&&scene){updateFollow();scene.setCamera(camera);scene.update(data());}
+    if(view==='3d'&&scene){updateFollow();scene.update(data(),camera);}
     else{flat.setSounding(active);flat.render(rows,now,selected);}
     sync();
   }
@@ -45,14 +45,15 @@ export function createSceneMap(onSelect){
         }catch(e){failed=true;$('scene-message').textContent='3D unavailable: '+e.message+'. Using 2D.';sync();return false;}
       }
       view='3d';$('scene-message').textContent='Perspective WebGL · stylized models at observed GPS positions.';
-      sync();updateFollow();scene.setCamera(camera);scene.update(data());scene.activate(true);scene.setRail(tracks);return true;
+      sync();updateFollow();scene.update(data(),camera);scene.setRail(tracks);scene.activate(true);return view==='3d';
     }
-    stopOrbit();cinema=false;scene?.activate(false);view='2d';sync();flat.setSounding(active);flat.render(rows,now,selected);return false;
+    stopOrbit();cinema=false;scene?.activate(false);view='2d';if(!failed)$('scene-message').textContent='Lightweight 2D atlas · switch to 3D for perspective.';sync();flat.setSounding(active);flat.render(rows,now,selected);return false;
   }
   function adjust(changes,manual=true){
     if(manual){follow=false;stopOrbit();}
     camera=orbitCamera({...camera,...changes});scene?.setCamera(camera);sync();
   }
+  function pan(dx,dz){adjust(panOrbitCamera(camera,dx,dz));}
   function loop(t){
     frame=0;if(!orbit||view!=='3d'||document.hidden||reduced.matches)return;
     if(!lastFrame)lastFrame=t;
@@ -75,11 +76,12 @@ export function createSceneMap(onSelect){
   $('scene-cinema').addEventListener('click',()=>{cinema=!cinema;sync();scene?.draw();});
   $('scene-theme').addEventListener('change',()=>scene?.setTheme($('scene-theme').value));
   canvas.addEventListener('keydown',e=>{
-    const actions={ArrowLeft:()=>adjust({azimuth:camera.azimuth-15}),ArrowRight:()=>adjust({azimuth:camera.azimuth+15}),ArrowUp:()=>adjust({elevation:camera.elevation+10}),ArrowDown:()=>adjust({elevation:camera.elevation-10}),'+':()=>adjust({zoom:camera.zoom*1.5},false),'=':()=>adjust({zoom:camera.zoom*1.5},false),'-':()=>{follow=false;adjust({zoom:camera.zoom/1.5},false);},Home:()=>adjust(orbitCamera())};
+    const step=70/camera.zoom;
+    const actions={ArrowLeft:()=>e.shiftKey?pan(-step,0):adjust({azimuth:camera.azimuth-15}),ArrowRight:()=>e.shiftKey?pan(step,0):adjust({azimuth:camera.azimuth+15}),ArrowUp:()=>e.shiftKey?pan(0,-step):adjust({elevation:camera.elevation+10}),ArrowDown:()=>e.shiftKey?pan(0,step):adjust({elevation:camera.elevation-10}),'+':()=>adjust({zoom:camera.zoom*1.5},false),'=':()=>adjust({zoom:camera.zoom*1.5},false),'-':()=>{follow=false;adjust({zoom:camera.zoom/1.5},false);},Home:()=>adjust(orbitCamera())};
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();}
   });
-  canvas.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:camera,moved:false};canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved)adjust({azimuth:drag.start.azimuth-dx*.35,elevation:drag.start.elevation+dy*.22});});
+  canvas.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:camera,moved:false,pan:e.shiftKey||$('scene-drag').value==='pan'};canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){if(drag.pan){const scale=760/(Math.max(1,canvas.clientHeight)*drag.start.zoom);adjust(panOrbitCamera(drag.start,-dx*scale,-dy*scale));}else adjust({azimuth:drag.start.azimuth-dx*.35,elevation:drag.start.elevation+dy*.22});}});
   canvas.addEventListener('pointerup',e=>{if(drag?.id!==e.pointerId)return;if(!drag.moved)scene?.pick(e.clientX,e.clientY);drag=null;});
   for(const event of ['pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
   canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();follow=false;adjust({zoom:camera.zoom*(e.deltaY<0?1.2:1/1.2)},false);},{passive:false});
@@ -87,7 +89,7 @@ export function createSceneMap(onSelect){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;lastFrame=0;}else if(view==='3d'){scene?.draw();if(orbit&&!frame)frame=requestAnimationFrame(loop);}});
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(view==='3d')scene?.draw();}).observe(stage);else window.addEventListener('resize',()=>scene?.draw());
   function render(input,time,id){rows=input;now=time;selected=id;refresh();}
-  function setSounding(ids){active=ids;if(view==='3d')scene?.update(data());else flat.setSounding(ids);}
+  function setSounding(ids){if(active.length===ids.length&&active.every((id,i)=>id===ids[i]))return;active=ids;if(view==='3d')scene?.update(data());else flat.setSounding(ids);}
   function setTracks(value){tracks=value;flat.setTracks(value);if(view==='3d')scene?.setRail(value);else if(scene&&!value)scene.setRail(false);}
   function setStations(value){stations=value;flat.setStations(value);scene?.setStations(value);}
   function setStationVisibility(value){stationVisible=value;flat.setStationVisibility(value);scene?.setStationVisibility(value);}
