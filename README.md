@@ -4,12 +4,13 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.5.1 — Time Machine
+## Current release: 0.6 — Replay video
 
 - Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional detailed railway tracks from Väylävirasto.
 - Visual rings show recently scheduled music notes; official train category shapes original synth timbre and register.
 - Original Nordic ambient, Rail pulse and Midnight chamber synthesis; lead, bass, harmony and counterpoint, fleet or single-train focus, user-initiated sound, volume and stereo positioning.
 - Replay a single train, or import a whole Finnish calendar day of GPS observations from daily ZIP/JSON/gzip files (locally in a worker). Includes day overview, synchronized 2D/3D/audio, 60-second full-span playback, optional historical train types, and an explicitly synthetic whole-day demo.
+- Export historical replays with original music and source credits in 1920×1080 landscape or 1080×1920 portrait. The browser records locally and offers a preview and download. See [video export](guides/VIDEO.md).
 - Explicit synthetic demo for offline development or API outages; never substituted for live data.
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
 

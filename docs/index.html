@@ -60,6 +60,23 @@
         <output id="replay-time">—</output>
       </div>
       <p class="subtle">Historical replay uses the most recent observed sample at or before the replay time. Imported days may be incomplete and downsampled; synthetic days are explicitly fictional. No GPS positions are invented between imported observations.</p>
+      <details class="video-export" id="video-export" hidden>
+        <summary>Export video for YouTube</summary>
+        <p class="subtle" id="video-help">Creates a 2D map video with the selected soundscape and music scope. Recording takes about as long as the chosen video duration.</p>
+        <form id="video-form" aria-describedby="video-help">
+          <label>Orientation <select id="video-orientation"><option value="landscape">Landscape · 1920 × 1080</option><option value="portrait">Portrait · 1080 × 1920</option></select></label>
+          <label>Video length <select id="video-duration"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60" selected>60 seconds</option></select></label>
+          <label>Replay range <select id="video-range"><option value="full">Full replay</option><option value="remaining">Playhead to end</option></select></label>
+          <label class="video-checkbox"><input type="checkbox" id="video-rails" checked> Include official rail snapshot</label>
+          <button type="submit" class="primary" id="video-start">Create video</button>
+          <button type="button" id="video-cancel" hidden>Cancel export</button>
+        </form>
+        <progress id="video-progress" max="100" value="0" aria-label="Video export progress" hidden></progress>
+        <p id="video-status" class="subtle" role="status"></p>
+        <div id="video-stage"></div>
+        <a id="video-download" class="video-download" download hidden>Download video</a>
+        <video id="video-preview" aria-label="Exported replay preview" preload="metadata" playsinline controls hidden></video>
+      </details>
     </section>
     <section class="metrics" aria-label="Rail statistics">
       <article><span>GPS-reporting trains</span><strong id="count">—</strong><small>Recent samples, not all scheduled trains</small></article>

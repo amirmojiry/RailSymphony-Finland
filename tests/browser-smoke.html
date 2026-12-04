@@ -81,6 +81,48 @@ frame.addEventListener('load',async()=>{
   check($('detail').textContent.includes('63.000000, 24.000000 · Reported GPS accuracy 3 m'),'observed coordinates and accuracy survive archive worker');
   check(!$('national-types').hidden,'optional metadata offered');
   check(requests===0,'Time Machine has no automatic API requests');
+  check(!$('video-export').hidden,'video offered for imported replay');
+  $('video-export').open=true;
+  $('video-duration').value='15';$('video-form').requestSubmit();
+  check(!$('video-cancel').hidden&&$('play').disabled,'export progress and playback lock');
+  $('video-cancel').click();
+  for(let i=0;i<80&&!$('video-cancel').hidden;i++)await new Promise(resolve=>setTimeout(resolve,25));
+  check($('video-cancel').hidden&&$('video-download').hidden&&!$('play').disabled,'cancel clears the export without a file');
+  result.textContent='PENDING: local video encoders';
+  const {recordReplayVideo}=await import('../docs/js/replay-video.mjs');
+  const vStart=Date.parse('2026-02-17T10:00:00Z'),vEnd=vStart+60_000;
+  for(const [orientation,width,height] of [['landscape',1920,1080],['portrait',1080,1920]]){
+    const recorded=await recordReplayVideo({
+      orientation,duration:3,range:{start:vStart,end:vEnd},includeRail:true,synthetic:true,
+      snapshot:ms=>[{id:'test/42',train:42,lon:24,lat:63,ms,speed:120}]
+    });
+    check(recorded.blob.size>1000&&recorded.notes>0,'nonempty '+orientation+' video and planned music ('+recorded.blob.size+' bytes)');
+    const media=document.createElement('video'),url=URL.createObjectURL(recorded.blob);
+    try{
+      await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(Error('video metadata timeout')),7000);
+        media.onloadeddata=()=>{clearTimeout(timer);resolve();};
+        media.onerror=()=>{clearTimeout(timer);reject(Error('exported media cannot play'));};
+        media.src=url;
+      });
+      check(media.videoWidth===width&&media.videoHeight===height,'recorded '+orientation+' dimensions '+media.videoWidth+'×'+media.videoHeight+' ('+recorded.extension+')');
+      const audio=new AudioContext();
+      try{
+        const pcm=await audio.decodeAudioData(await recorded.blob.arrayBuffer());
+        check(pcm.getChannelData(0).some(sample=>Math.abs(sample)>.001),'recorded audible music');
+      }finally{await audio.close();}
+    }finally{media.removeAttribute('src');media.load();URL.revokeObjectURL(url);}
+  }
+  win.fetch=async url=>{
+    const time=Date.parse('2026-02-17T10:00:00Z');
+    const journey=[0,60].map((offset,i)=>({departureDate:'2026-02-17',trainNumber:42,
+      timestamp:new Date(time+offset*1000).toISOString(),location:{coordinates:[24+i/100,63]},speed:100}));
+    return new win.Response(JSON.stringify(String(url).includes('/train-locations/2026-02-17/42')?journey:[]));
+  };
+  $('replay').click();$('date').value='2026-02-17';$('number').value='42';
+  $('history-form').requestSubmit();
+  for(let i=0;i<80&&$('video-export').hidden;i++)await new Promise(resolve=>setTimeout(resolve,25));
+  check(!$('video-export').hidden&&$('status').textContent.includes('historical GPS'),'video is offered for a single historical journey');
   result.textContent='SMOKE_PASS';
  }catch(e){result.textContent='SMOKE_FAIL: '+e.message;}
 },{once:true});

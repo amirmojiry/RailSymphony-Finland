@@ -3,6 +3,7 @@ import {createSceneMap} from './scene-map.mjs';
 import {shiftDate,validDate,rowsAt,demoDay,replayTime,spanSpeed,advanceClock} from './time-machine.mjs';
 import {createAudio} from './audio.mjs';
 import {shouldPollLive,shouldPauseReplay} from './playback-policy.mjs';
+import {bindVideoPanel} from './replay-video-panel.mjs';
 import {METADATA_URL,STATIONS_URL,METADATA_INTERVAL,METADATA_MAX_AGE,normalizeMetadata,normalizeStations,metadataAt,enrichRows,latestActual,trainLabel,stationLabel,GROUP_LABELS} from './metadata.mjs';
 const $=id=>document.getElementById(id);
 let mode='live',rows=[],history=[],cursor=0,selected=null,request=null,pollTimer=null,failures=0,lastSuccess=0,nextPollAt=0,ready=false,playing=false,playTimer=null,playWall=0,epoch=0;
@@ -11,12 +12,34 @@ let day=null,archiveWorker=null,nationalTypes=new Map(),nationalTypesRequest=nul
 const map=createSceneMap(selectTrain);
 const historical=()=>mode==='replay'||mode==='national';
 function range(){return mode==='national'&&day?{start:day.start,end:day.end-1}:mode==='replay'&&history.length?{start:history[0].ms,end:history.at(-1).ms}:null;}
-function snapshot(time){if(mode==='national')return rowsAt(day,time);const r=atTime(history,time);return r&&time-r.ms<=MAX_AGE_MS?[r]:[];}
+function journeySnapshot(journey,time){const r=atTime(journey,time);return r&&time-r.ms<=MAX_AGE_MS?[r]:[];}
+function snapshot(time){return mode==='national'?rowsAt(day,time):journeySnapshot(history,time);}
+function nationalRows(input,types){
+  if(!types.size)return input;
+  return input.map(r=>{const m=types.get(r.id);return m&&!m.cancelled?{...r,group:m.group}:r;});
+}
+const video=bindVideoPanel(part=>{
+  const span=range();
+  if(!span)return null;
+  if(playing)commitClock();
+  if(part==='remaining'){
+    if(cursor>=span.end)throw Error('Move the playhead before the end to export the remaining replay.');
+    span.start=cursor;
+  }
+  const archive=day,journey=history,types=nationalTypes;
+  const train=archive?null:journey[0];
+  const scope=$('scope').value,focus=train?.id??selected;
+  if(scope==='selected'&&!focus)throw Error('Select a train or choose All moving trains for the music.');
+  return {range:span,style:$('style').value,scope,selected:focus,singleTrain:train?.train,synthetic:archive?.synthetic??false,
+    filename:archive?(archive.synthetic?'demo-':'')+archive.date:train.date+'-train-'+train.train,
+    history:train?journey.filter(row=>row.ms>=span.start):[],
+    snapshot:archive?time=>nationalRows(rowsAt(archive,time),types):time=>journeySnapshot(journey,time)};
+},()=>{stopPlayback();stopSound();replayFrame();});
 function rateFor(r){const value=$('rate').value;return value==='span60'?spanSpeed(r.start,r.end):[10,60,240,720].includes(Number(value))?Number(value):60;}
 function simulatedTime(ahead=0,wall=performance.now()){const r=range();return playing&&r?advanceClock(cursor,Math.max(0,wall-playWall)+ahead,playbackRate,r.end):cursor;}
 function commitClock(){const wall=performance.now();cursor=simulatedTime(0,wall);playWall=wall;}
 function infoFor(id){return mode==='live'?metadataAt(metadata,metadataUpdated,Date.now(),id):mode==='national'?nationalTypes.get(id)??null:null;}
-function richRows(input,wall){if(mode==='national')return input.map(r=>{const m=nationalTypes.get(r.id);return m&&!m.cancelled?{...r,group:m.group}:r;});return mode==='live'?enrichRows(input,metadata,metadataUpdated,wall):input;}
+function richRows(input,wall){if(mode==='national')return nationalRows(input,nationalTypes);return mode==='live'?enrichRows(input,metadata,metadataUpdated,wall):input;}
 $('show-tracks').addEventListener('change',()=>map.setTracks($('show-tracks').checked));
 $('show-stations').addEventListener('change',()=>map.setStationVisibility($('show-stations').checked));
 function selectTrain(id){selected=id;render(true);if($('scope').value==='selected')audio.reset();}
@@ -51,6 +74,7 @@ function updateSoundState(state){
 }
 function stopSound(){audio.stop();updateSoundState('off');if(document.hidden&&mode==='live')pauseLive();}
 async function enableSound(){
+  if(video.active)return;
   $('sound').disabled=true;
   try{if(await audio.start()){updateSoundState(audio.state);if(mode==='live')schedule();}}
   catch(e){$('sound-note').textContent='Could not start audio: '+e.message;}finally{$('sound').disabled=false;}
@@ -101,7 +125,7 @@ function render(force=false){
 $('search').addEventListener('input',()=>render(true));$('filter').addEventListener('change',()=>render(true));$('category-filter').addEventListener('change',()=>render(true));
 function cancelFetch(){request?.abort();request=null;}
 async function getJson(url, signal){
-  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.5.1'},credentials:'omit',signal});
+  const response=await fetch(url,{headers:{Accept:'application/json','Digitraffic-User':'RailSymphony-Finland/0.6'},credentials:'omit',signal});
   if(!response.ok){const e=new Error('HTTP '+response.status);e.status=response.status;e.retryAfter=response.headers.get('Retry-After');throw e;}
   return response.json();
 }
@@ -168,11 +192,13 @@ function cancelArchive(){
 }
 function cancelNationalTypes(){nationalTypesRequest?.abort();nationalTypesRequest=null;nationalTypes=new Map();}
 function resetNational(){
+  video.setAvailable(false);
   stopPlayback();stopSound();cancelArchive();cancelNationalTypes();day=null;rows=[];cursor=0;selected=null;lastListKey='';$('category-filter').value='all';$('search').value='';$('filter').value='all';
   $('playback').hidden=true;$('national-summary').hidden=true;$('national-type-status').textContent='';map.track([]);map.reset();render(true);
 }
 function showDay(value){
   day=value;cursor=day.start;$('playback').hidden=false;$('national-summary').hidden=false;$('rate').value='span60';
+  video.setAvailable(true);
   const s=day.stats,fmt=n=>n.toLocaleString('en-GB');
   $('national-progress').textContent=day.synthetic?'Synthetic day loaded. Not real GPS.':'Archive imported locally. Source/content not independently authenticated.';
   $('national-stats').textContent=(day.synthetic?'Synthetic · ':'Imported · ')+day.date+' · '+((day.end-day.start)/3_600_000)+' hours · '+fmt(s.identities)+' distinct identities · '+fmt(s.samples)+' retained in-day observations · '+day.seconds+' s sampling. Parsed '+fmt(s.total)+' records; '+fmt(s.invalid)+' invalid, '+fmt(s.outside)+' outside window.';
@@ -231,6 +257,7 @@ $('national-types').addEventListener('click',async()=>{
   }finally{clearTimeout(timeout);if(nationalTypesRequest===controller){nationalTypesRequest=null;}}
 });
 function switchMode(next){
+  video.setAvailable(false);
   ++epoch;cancelFetch();cancelMetadata();cancelArchive();cancelNationalTypes();clearTimeout(pollTimer);stopPlayback();stopSound();
   mode=next;rows=[];history=[];day=null;cursor=0;selected=null;ready=false;lastSuccess=0;failures=0;lastListKey='';
   for(const m of ['live','replay','national','demo'])$(m).setAttribute('aria-pressed',String(m===mode));
@@ -248,7 +275,7 @@ $('history-form').addEventListener('submit',async e=>{
   e.preventDefault();if(mode!=='replay'||request)return;
   const date=$('date').value,train=Number($('number').value);let url;
   try{url=historyPath(date,train);if(date>localDate())throw new Error('Choose today or an earlier date.');}catch(err){status(err.message,'error');return;}
-  stopPlayback();stopSound();history=[];rows=[];selected=null;map.track([]);$('playback').hidden=true;render(true);
+  video.setAvailable(false);stopPlayback();stopSound();history=[];rows=[];selected=null;map.track([]);$('playback').hidden=true;render(true);
   const token=epoch,controller=new AbortController();request=controller;
   const timeout=setTimeout(()=>controller.abort(),15_000);status('Loading historical GPS…');
   try{
@@ -256,11 +283,12 @@ $('history-form').addEventListener('submit',async e=>{
     if(token!==epoch)return;
     history=historyRows(data,date,train);
     if(!history.length){status('No GPS observations for this departure date and train','error');return;}
-    cursor=history[0].ms;map.track(history);$('playback').hidden=false;replayFrame();void refreshStations();
+    cursor=history[0].ms;map.track(history);$('playback').hidden=false;video.setAvailable(true);replayFrame();void refreshStations();
   }catch(err){if(token===epoch)status('Could not load journey · '+err.message,'error');}
   finally{clearTimeout(timeout);if(request===controller)request=null;}
 });
 $('play').addEventListener('click',()=>{
+  if(video.active)return;
   const r=range();if(!r)return;if(playing){commitClock();stopPlayback();replayFrame();return;}
   if(cursor>=r.end)cursor=r.start;
   playing=true;playbackRate=rateFor(r);playWall=performance.now();$('play').textContent='Pause';$('play').setAttribute('aria-pressed','true');audio.reset();replayFrame();

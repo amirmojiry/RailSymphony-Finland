@@ -12,7 +12,7 @@ This is a repository guide for coding agents, not an installed ChatGPT skill. Ch
 | Whole-day import / replay | guides/TIME_MACHINE.md, guides/DATA.md, guides/AUDIO.md | docs/js/time-machine.mjs, docs/js/archive-import.mjs, docs/js/archive-worker.mjs, docs/js/app.mjs | ZIP bounds/checksum, no upload, DST, no future samples, gaps, cancellation |
 | Historical replay | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs, docs/js/map.mjs | date/time zone, sorted samples, gaps, controls |
 | CI / Pages / PR | AGENTS.md, guides/DEVELOPMENT.md | .github/, docs/.nojekyll | checks pass, relative paths, no extra charges |
-| Video / connection analysis | guides/VIDEO.md | future local-only pipeline | timestamp alignment, missing-vs-timeout, provenance, privacy |
+| Replay video / connection analysis | guides/VIDEO.md | docs/js/replay-video*.mjs, tests/replay-video.test.mjs | local-only recording, both orientations, timestamp alignment, sound, provenance, privacy |
 
 ## Procedure
 Inspect only related files, reproduce with a fixture or demo, implement pure logic first, add tests, then UI. Review actual PR diff and document manual verification. Do not repeat expensive CI runs for cosmetic changes; do run CI on the final head. Open a new branch and PR every time. Never use live API data in unit tests. Do not install tools or send private data to third parties without authorization.
