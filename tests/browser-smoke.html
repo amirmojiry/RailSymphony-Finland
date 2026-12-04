@@ -19,6 +19,15 @@ frame.addEventListener('load',async()=>{
   check(Number($('map').getAttribute('viewBox').split(' ')[2])<5,'follow close zoom');
   $('zoom-out').click();$('search').dispatchEvent(new frame.contentWindow.Event('input'));
   check($('zoom-level').textContent==='128×','follow preserves manual zoom when observations redraw');
+  const svgPrototype=frame.contentWindow.SVGElement.prototype,originalSetAttribute=svgPrototype.setAttribute;
+  svgPrototype.setAttribute=function(name,value){
+    originalSetAttribute.call(this,name,name==='href'&&String(value).startsWith('https://avoinapi.vaylapilvi.fi/')?'data:image/png;base64,invalid':value);
+  };
+  try{
+    $('show-tracks').click();
+    for(let i=0;i<80&&!$('track-status').textContent.includes('Local rail detail unavailable');i++)await new Promise(resolve=>setTimeout(resolve,25));
+    check($('track-status').textContent.includes('Local rail detail unavailable'),'failed local tracks have their own status');
+  }finally{$('show-tracks').click();svgPrototype.setAttribute=originalSetAttribute;}
   $('pan-right').click();check($('follow').getAttribute('aria-pressed')==='false','manual pan disables follow');
   $('map-world').click();check($('map').classList.contains('world-context'),'world geography mode');
   check(!$('map').querySelector('.world-image').style.display,'world raster shows Finland in context');

@@ -1,8 +1,12 @@
 import {localMapFrame,localMapURL} from './atlas.mjs';
 
 // Reuse a padded, quantized image while the camera remains inside the requested area.
-export function createLocalMap(aerial,tracks,makeImage,onStatus){
+export function createLocalMap(aerial,tracks,makeImage,status){
   const layers={aerial,tracks},loads={};
+  const messages={
+    aerial:{loading:'Loading aerial detail…',loaded:'Aerial detail · National Land Survey of Finland / Kapsi',failed:'Aerial detail unavailable here.'},
+    tracks:{loading:'Loading local official rail detail…',loaded:'Local official rail detail · Väylävirasto',failed:'Local rail detail unavailable. GPS still works. Toggle Rail network to retry.'}
+  };
   let key='',timer=0;
   function update(view,showAerial,showTracks){
     const frame=localMapFrame(view);
@@ -17,33 +21,29 @@ export function createLocalMap(aerial,tracks,makeImage,onStatus){
         clearTimeout(loads[name]?.timer);
         loads[name]?.pending?.remove();
         loads[name]=null;
-      }
+        status[name]('');
+      }else status[name](loads[name]?.bbox===frame.bbox?loads[name].message:messages[name].loading);
     }
-    if(!wanted.aerial&&!wanted.tracks){onStatus('',false);return;}
-    if(wanted.aerial)onStatus('Loading aerial detail…',true);
-    else onStatus('',false);
+    if(!wanted.aerial&&!wanted.tracks)return;
     timer=setTimeout(()=>{
       if(key!==next||document.hidden)return;
       for(const [name,layer] of Object.entries(layers)){
         if(!wanted[name])continue;
         const previous=loads[name];
-        if(previous?.bbox===frame.bbox){
-          if(name==='aerial')onStatus(previous.message,true);
-          continue;
-        }
+        if(previous?.bbox===frame.bbox)continue;
         clearTimeout(previous?.timer);
         previous?.pending?.remove();
         const {x,y,width,height}=frame;
         const image=makeImage({x,y,width,height,preserveAspectRatio:'none',
           class:name==='aerial'?'aerial-image':'rail-image'});
-        const entry={bbox:frame.bbox,message:'Loading aerial detail…',pending:image};
+        const entry={bbox:frame.bbox,message:messages[name].loading,pending:image};
         loads[name]=entry;
         function settle(success){
           if(loads[name]!==entry||entry.pending!==image)return;
           clearTimeout(entry.timer);
           entry.pending=null;
-          entry.message=success?'Aerial detail · National Land Survey of Finland / Kapsi':'Aerial detail unavailable here.';
-          if(name==='aerial')onStatus(entry.message,true);
+          entry.message=messages[name][success?'loaded':'failed'];
+          status[name](entry.message);
           if(success)layer.replaceChildren(image);
           else image.remove();
         }

@@ -13,7 +13,7 @@ export function createMap(onSelect) {
   const root=$('map'),markers=$('markers'), route=$('route'), grid=$('grid'), land=$('land'), stations=$('stations'), official=$('official-stations'), rail=$('rail-layer');
   const nodes=new Map();
   let view=camera(),follow=false,selection=null,active=new Set(),trackImage=null,trackState='off',trackVisible=false,stationVisible=true,drag=null;
-  let showAerial=false,mapVisible=true,earthCenter=EARTH_CENTER,earthDraw=null,earthStarted=false,observations=[],globeFrame=0;
+  let showAerial=false,mapVisible=true,earthCenter=EARTH_CENTER,earthDraw=null,earthStarted=false,observations=[],globeFrame=0,localRailStatus='';
   const global=svg('image',{...WORLD_MAP_FRAME,preserveAspectRatio:'none',class:'world-image'});
   const worldLabel=svg('text',{class:'world-label'});
   worldLabel.textContent='Finland';
@@ -24,10 +24,13 @@ export function createMap(onSelect) {
   sheet.append(sphere);globe.append(sheet,finland,globeLabel);
   const aerial=svg('g',{'aria-hidden':true}),closeTracks=svg('g',{'aria-hidden':true});
   grid.before(global);land.after(aerial);rail.after(closeTracks,worldLabel);markers.before(globe);
-  const local=createLocalMap(aerial,closeTracks,attrs=>svg('image',attrs),(message,visible)=>{
-    const status=$('aerial-status');
-    status.hidden=!visible;
-    if(status.textContent!==message)status.textContent=message;
+  const local=createLocalMap(aerial,closeTracks,attrs=>svg('image',attrs),{
+    aerial:message=>{
+      const status=$('aerial-status');
+      status.hidden=!message;
+      if(status.textContent!==message)status.textContent=message;
+    },
+    tracks:message=>{localRailStatus=message;updateRailStatus();}
   });
   const isGlobe=()=>view.zoom<=GLOBE_ZOOM;
   function globePaint(){
@@ -64,6 +67,7 @@ export function createMap(onSelect) {
     }
     rail.style.display=trackVisible&&!globeView&&view.zoom<DETAIL_ZOOM?'':'none';
     local.update(view,mapVisible&&showAerial,mapVisible&&trackVisible);
+    updateRailStatus();
     root.classList.toggle('zoomed',view.zoom>1.01);
     root.classList.toggle('local-context',detail);
     root.classList.toggle('station-labels',view.zoom>=4&&view.zoom<DETAIL_ZOOM);
@@ -156,15 +160,25 @@ export function createMap(onSelect) {
     if(!e.ctrlKey)return;const p=screenPoint(e);if(!p)return;e.preventDefault();
     follow=false;zoom(e.deltaY<0?1.25:.8,p.x,p.y);
   },{passive:false});
+  function updateRailStatus(){
+    const status=$('track-status');
+    let message;
+    if(!trackVisible)message='Rail network hidden. Enable Rail network to show official tracks.';
+    else if(isGlobe())message='Zoom in to see official rail tracks.';
+    else if(view.zoom>=DETAIL_ZOOM)message=localRailStatus||'Loading local official rail detail…';
+    else if(trackState==='loaded')message=trackCredit;
+    else if(trackState==='error')message='Rail network unavailable. GPS still works. Toggle Rail network to retry.';
+    else message='Loading official rail network…';
+    if(status.textContent!==message)status.textContent=message;
+  }
   function setTracks(visible){
     trackVisible=visible;applyCamera();
-    if(!visible){$('track-status').textContent='Rail network hidden. Enable Rail network to show official tracks.';return;}
-    if(trackImage&&trackState!=='error'){$('track-status').textContent=trackState==='loaded'?trackCredit:'Loading official rail network…';return;}
-    rail.replaceChildren();trackState='loading';$('track-status').textContent='Loading official rail network…';
+    if(!visible||(trackImage&&trackState!=='error'))return;
+    rail.replaceChildren();trackState='loading';updateRailStatus();
     const img=svg('image',{...TRACK_FRAME,preserveAspectRatio:'none',class:'rail-image'});
     trackImage=img;
-    img.addEventListener('load',()=>{if(trackImage!==img)return;trackState='loaded';if(trackVisible)$('track-status').textContent=trackCredit;});
-    img.addEventListener('error',()=>{if(trackImage!==img)return;trackState='error';img.remove();if(trackVisible)$('track-status').textContent='Rail network unavailable. GPS still works; toggle layer off/on to retry.';});
+    img.addEventListener('load',()=>{if(trackImage!==img)return;trackState='loaded';updateRailStatus();});
+    img.addEventListener('error',()=>{if(trackImage!==img)return;trackState='error';img.remove();updateRailStatus();});
     rail.append(img);img.setAttribute('href',TRACKS_URL);
   }
   function setStations(index){
