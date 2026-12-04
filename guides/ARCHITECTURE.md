@@ -1,13 +1,17 @@
 # Architecture
 
 ## Static-first decision
-Version 0.3 uses native ES modules, SVG and Web Audio. It requires no npm install, bundler, server or CDN. The optional official rail network uses a single external WMS image. This is a deliberate MVP trade-off: simple 2D map today, easy migration to Vue 3/TypeScript and MapLibre/Three.js if the complexity warrants it. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
+Version 0.4 uses native ES modules, SVG, WebGL and Web Audio. It requires no npm install, bundler, server or CDN. The optional official rail network uses the same external WMS image in each renderer. This is a deliberate MVP trade-off: 2D and a lightweight original 3D renderer, with no framework or map SDK. GitHub Pages hosts docs/ from main. Developer guides live outside the published folder.
 
 ## Modules
 - core.mjs: pure data validation, stable identity, freshness, history, projection, metrics, note mapping.
 - atlas.mjs: pure bounded 2D camera and WMS/projection alignment; independent of the SVG renderer.
 - metadata.mjs: validated train/station metadata, exact identity joins and last actual delay.
+- geography.mjs: shared Natural Earth outline and approximate city label coordinates.
 - map.mjs: SVG layers, zoom/pan/follow, official passenger station dots, optional WMS, keyboard and pointer interaction.
+- scene-math.mjs / scene-geometry.mjs: pure perspective matrices, triangulation, picking and symbolic meshes.
+- scene-webgl.mjs: GPU buffers, depth-tested perspective rendering, optional official WMS texture.
+- scene-map.mjs: view adapter, camera controls, 2D fallback, opt-in orbit/cinema. See SCENE.md.
 - soundscape.mjs: deterministic pure score planner, layered notes and palettes.
 - audio.mjs: original synthesizer, compressor and bounded scheduler; no external samples.
 - app.mjs: state, polling, view controls, replay lifecycle; aborts in-flight requests on mode change.
@@ -19,4 +23,4 @@ Flow: REST fetch → validate → deduplicate → classify by observation time �
 Poll only in live mode when visible or explicitly listening in the background; 20-second interval and exponential backoff; no polling from CI. Missing data stays missing. Background polling only for user-enabled live audio; no persistent collection; no accounts, geo permission, telemetry, secrets or user logs. Use a single static HTML route to avoid Pages routing issues.
 
 ## Future
-Add vector rail geometry and a genuine 3D renderer using the camera boundary, multi-train historic replay and cinema. Do not equate the current 2D camera with actual 3D. Introduce build tooling only with pinned dependencies, lockfile, bundle budget and verified Pages base path. See ROADMAP.md.
+Add verified vector rail geometry, real elevation/building datasets if licensing and performance permit, multi-train historic replay and deterministic cinema export. Current 3D geometry is stylized, not elevation data. Introduce build tooling only with pinned dependencies, lockfile, bundle budget and verified Pages base path. See ROADMAP.md.

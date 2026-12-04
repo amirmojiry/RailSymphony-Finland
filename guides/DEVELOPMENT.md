@@ -31,3 +31,7 @@ Administrative settings may need the owner UI; documentation does not constitute
 
 ## Dependency-free browser smoke
 CI runs a small HTML harness against the static site in installed headless Chrome using Demo (no external API). It checks map selection, zoom, follow, manual pan, keyboard reset, type filtering and replay controls without external calls. No extra job, npm install or browser download; real GPS/WMS/CORS, touch, sound quality and background listening remain manual checks.
+
+For 0.4, run Demo and switch 2D/3D, select/follow a train, orbit/tilt/zoom, change day/night, switch Cinema, simulate context loss and verify 2D fallback. Verify GPU output and actual 3D WMS CORS on Pages separately. Check reduced-motion and mobile touch manually. The existing CI job uses Chrome's SwiftShader software WebGL to run the deterministic browser smoke; no browser downloads.
+
+The Chrome smoke has a bounded 50-second wall-clock timeout (including software GPU startup), a smaller viewport, and 5 seconds of virtual time. The job still has a three-minute upper bound; no new runner or scheduled job. The longer timeout is a ceiling, not a deliberate delay.

@@ -4,7 +4,7 @@
 
 [Open RailSymphony (once Pages is enabled)](https://amirmojiry.github.io/RailSymphony-Finland/) · [Architecture](guides/ARCHITECTURE.md) · [Development](guides/DEVELOPMENT.md) · [Roadmap](guides/ROADMAP.md)
 
-## Current release: 0.3 — Rail Atlas
+## Current release: 0.4 — Mini Finland 3D
 
 - Live nationwide GPS observations, official train type/route/last actual delay and passenger stations, searchable/filterable map, zoom/pan/follow and optional official generalized railway network.
 - Visual rings show recently scheduled music notes; official train category shapes original synth timbre and register.
@@ -13,7 +13,7 @@
 - Explicit synthetic demo for offline development or API outages; never substituted for live data.
 - Responsive, accessible interface; no accounts, analytics, keys, dependency installation or server.
 
-This is a zoomable 2D map with an independent camera model, not yet a full Mini Tokyo 3D experience. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
+Switch between the lightweight 2D atlas and a real perspective WebGL 3D scene, with symbolic train models, day/night themes, orbit/follow controls and a wide Cinema view. The country is a stylized flat model, not surveyed elevation, buildings or actual train consists. No WebGL means automatic 2D fallback. It is not a journey planner, GPS tracker for individuals, or a safety-critical service. Not all trains report GPS; an observation is not proof of an active scheduled service.
 
 ## Run locally
 
@@ -25,7 +25,7 @@ python3 -m http.server 8000 --directory docs
 node --test tests/*.test.mjs
 ```
 
-Open via HTTP rather than file:// because browsers restrict ES module loading from file URLs. Enable sound with a click; browsers block autoplay. Music continues when switching tabs or apps where the browser permits, with a Resume sound control after interruptions. Mute to stop background updates. Use Demo to test without a working feed; open ?mode=demo for a synthetic, network-independent start.
+Open via HTTP rather than file:// because browsers restrict ES module loading from file URLs. Enable sound with a click; browsers block autoplay. Music continues when switching tabs or apps where the browser permits, with a Resume sound control after interruptions. Mute to stop background updates. Use Demo to test without a working feed; open ?mode=demo for a synthetic, network-independent start or ?mode=demo&view=3d to start in 3D. Add ?view=3d to the live URL for the perspective view. 2D remains the default.
 
 ## Deploy
 
