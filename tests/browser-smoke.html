@@ -17,6 +17,8 @@ frame.addEventListener('load',async()=>{
   check(!$('follow').disabled,'selection enables follow');
   $('follow').click();check($('follow').getAttribute('aria-pressed')==='true','follow');
   check(Number($('map').getAttribute('viewBox').split(' ')[2])<5,'follow close zoom');
+  $('zoom-out').click();$('search').dispatchEvent(new frame.contentWindow.Event('input'));
+  check($('zoom-level').textContent==='128×','follow preserves manual zoom when observations redraw');
   $('pan-right').click();check($('follow').getAttribute('aria-pressed')==='false','manual pan disables follow');
   $('map-world').click();check($('map').classList.contains('world-context'),'world geography mode');
   check(!$('map').querySelector('.world-image').style.display,'world raster shows Finland in context');

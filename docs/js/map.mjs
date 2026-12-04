@@ -101,6 +101,7 @@ export function createMap(onSelect) {
     if(previous.zoom>=1&&view.zoom<1){
       const [lon,lat]=unproject(previous.x,previous.y);
       earthCenter=turnEarth({lon,lat},0,0);
+      follow=false;
     }
     if(follow&&!isGlobe()&&selection){
       view=camera(...project(selection.lon,selection.lat),view.zoom);
@@ -113,7 +114,7 @@ export function createMap(onSelect) {
   }
   function followSelection(){
     if(!selection){follow=false;return;}
-    const [x,y]=project(selection.lon,selection.lat);view=camera(x,y,Math.max(FOCUS_ZOOM,view.zoom));
+    const [x,y]=project(selection.lon,selection.lat);view=camera(x,y,view.zoom);
   }
   function showWorld(){follow=false;earthCenter=EARTH_CENTER;view=camera(320,380,WORLD_ZOOM);applyCamera();}
   function showGlobe(){earthCenter=EARTH_CENTER;manual(camera(320,380,GLOBE_ZOOM));}
@@ -121,7 +122,12 @@ export function createMap(onSelect) {
   $('zoom-out').addEventListener('click',()=>zoom(1/1.5));
   $('map-reset').addEventListener('click',()=>manual(camera()));
   for(const [id,dx,dy] of [['pan-left',-.22,0],['pan-right',.22,0],['pan-up',0,-.22],['pan-down',0,.22]])$(id).addEventListener('click',()=>pan(dx,dy));
-  $('follow').addEventListener('click',()=>{if(!selection)return;follow=!follow;if(follow)followSelection();applyCamera();});
+  $('follow').addEventListener('click',()=>{
+    if(!selection)return;
+    follow=!follow;
+    if(follow)view=camera(...project(selection.lon,selection.lat),Math.max(FOCUS_ZOOM,view.zoom));
+    applyCamera();
+  });
   root.addEventListener('keydown',e=>{
     if(e.target!==root)return;
     const actions={'+':()=>zoom(1.5),'=':()=>zoom(1.5),'-':()=>zoom(1/1.5),ArrowLeft:()=>pan(-.22,0),ArrowRight:()=>pan(.22,0),ArrowUp:()=>pan(0,-.22),ArrowDown:()=>pan(0,.22),Home:()=>manual(camera())};
