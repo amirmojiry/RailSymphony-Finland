@@ -32,7 +32,7 @@ export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
     railWanted=wanted;
     if(!wanted){onRailStatus('Rail layer hidden in 3D.');draw();return;}
     if(!live||lost)return;
-    if(railState==='ready'||railState==='loading'){onRailStatus(railState==='ready'?'Official rail texture loaded.':'Loading official rail texture…');return;}
+    if(railState==='ready'||railState==='loading'){onRailStatus(railState==='ready'?'Official rail texture loaded.':'Loading official rail texture…');if(railState==='ready')draw();return;}
     railState='loading';onRailStatus('Loading official rail texture…');
     const img=new Image();railImage=img;img.crossOrigin='anonymous';
     const fail=()=>{if(railImage!==img||lost)return;clearTimeout(railTimer);railImage=null;railState='error';if(railWanted){onRailStatus('3D rail texture unavailable (server or CORS); use 2D or toggle to retry.');draw();}};
@@ -97,7 +97,7 @@ export function createScene(canvas,labels,onSelect,onFailure,onRailStatus){
     canvas.dataset.frames=String(Number(canvas.dataset.frames||0)+1);canvas.dataset.trains=String(models.points.length);
     return true;
   }
-  function activate(value){live=value;if(live){setRail(railWanted);draw();}}
+  function activate(value){live=value;if(live){setRail(railWanted);if(railWanted&&railState!=='ready')draw();}}
   function update(data,view){
     if(rows!==data.rows||now!==data.now||selected!==data.selected||active.size!==data.active.length||data.active.some(id=>!active.has(id)))models=null;
     rows=data.rows;now=data.now;selected=data.selected;active=new Set(data.active);
