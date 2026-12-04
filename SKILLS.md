@@ -1,0 +1,15 @@
+# Repository skill map
+
+This is a repository guide for coding agents, not an installed ChatGPT skill. Choose the smallest relevant scope and read its linked instructions before editing.
+
+| Task | Read | Primary files | Verify |
+|---|---|---|---|
+| Live GPS / errors / rate limits | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs | invalid rows, stale age, retry/backoff, hidden tab |
+| Projection / markers / UI | guides/ARCHITECTURE.md | docs/js/map.mjs, docs/index.html, docs/styles.css | mobile, keyboard, reduced motion, accurate labels |
+| Sonification | guides/AUDIO.md | docs/js/audio.mjs, docs/js/core.mjs | deterministic mappings, user gesture, mute, silence, bounded voices |
+| Historical replay | guides/DATA.md | docs/js/core.mjs, docs/js/app.mjs, docs/js/map.mjs | date/time zone, sorted samples, gaps, controls |
+| CI / Pages / PR | AGENTS.md, guides/DEVELOPMENT.md | .github/, docs/.nojekyll | checks pass, relative paths, no extra charges |
+| Video / connection analysis | guides/VIDEO.md | future local-only pipeline | timestamp alignment, missing-vs-timeout, provenance, privacy |
+
+## Procedure
+Inspect only related files, reproduce with a fixture or demo, implement pure logic first, add tests, then UI. Review actual PR diff and document manual verification. Do not repeat expensive CI runs for cosmetic changes; do run CI on the final head. Open a new branch and PR every time. Never use live API data in unit tests. Do not install tools or send private data to third parties without authorization.

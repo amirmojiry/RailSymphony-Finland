@@ -1,0 +1,30 @@
+# Development and release workflow
+
+## Local
+Node 20+; no npm install. From repository root:
+```sh
+node --test tests/*.test.mjs
+for file in docs/js/*.mjs tests/*.mjs; do node --check "$file"; done
+python3 -m http.server 8000 --directory docs
+```
+Open localhost:8000. Demo is available without live data. Never make live network requests in unit tests.
+
+## Manual smoke test
+1. Open at desktop and mobile widths; tab through controls, select a train by keyboard and click a marker.
+2. Live: verify actual GPS request, timestamp, moving/old states, search/filter, attribution. Verify Digitraffic CORS for Pages origin in developer tools; no credentials or user identifiers.
+3. Block the network: clear error and aging of retained observations; no fabricated live positions. Restore and verify retry.
+4. Demo: visible synthetic label; enable, mute, adjust volume and change soundscape; switch tabs and confirm audio stops.
+5. Replay: load a train/date with known GPS, try nonexistent data, seek, play/pause, change speed, inspect gap behavior.
+6. Verify reduced motion, text contrast, mobile overflow, missing API and audio unsupported. Report any untested item.
+
+## Branch policy
+Only initial bootstrap may create main directly. Every change starts from current main on a new branch, PR, complete diff self-review and green CI. Use concise imperative commits; squash merge the reviewed head after resolving findings. No direct main pushes or bypass. GitHub prohibits approving your own PR as an independent reviewer; use a documented COMMENT self-review. Required independent review only if another maintainer is available.
+
+## Owner setup (GitHub)
+- Settings → Pages → Build and deployment → Deploy from a branch → main /docs → Save.
+- Settings → Rules → Rulesets → New branch ruleset → target default branch; require pull requests (0 required independent approvals for solo-maintainer workflow), require status checks (CI / check; choose the exact displayed check after it runs), block force pushes and deletion. Apply rules to main with no routine bypass. Verify rule activation. Alternatively use branch protection for main.
+- Settings → General → Pull Requests: enable squash merging and automatic deletion of head branches; disable other merge methods if preferred.
+- Actions: standard GitHub-hosted Linux only, no scheduled jobs. Review billing budget and disable paid usage at account level as appropriate. CI is one job, 3-minute timeout, cancels superseded PR runs; no npm dependencies, cache, artifact or browser download. Public repository standard runners and Pages are free under current GitHub policy; account-wide paid runner/storage usage is separate.
+- Deploy from branch rather than adding a second custom deployment workflow. Check built-in Pages deployment and open the public URL.
+
+Administrative settings may need the owner UI; documentation does not constitute enforcement. Never state settings are active without checking.

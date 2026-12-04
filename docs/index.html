@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Listen to the movement of Finland's railways. Live GPS and generative Nordic sound.">
+  <meta name="theme-color" content="#101c29">
+  <title>RailSymphony Finland</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to controls</a>
+  <header class="masthead">
+    <div><p class="eyebrow">FINLAND / OPEN DATA / GENERATIVE SOUND</p><h1>Rail<span>Symphony</span></h1><p class="tagline">The sound and movement of Finland.</p></div>
+    <div class="status" id="status" role="status">Connecting to Digitraffic…</div>
+  </header>
+  <noscript><p class="notice">JavaScript is required for the map and audio. No account is needed.</p></noscript>
+  <main>
+    <section class="toolbar" id="controls" aria-label="Experience controls">
+      <div class="modes" role="group" aria-label="Data mode">
+        <button id="live" aria-pressed="true">Live</button><button id="replay" aria-pressed="false">Replay</button><button id="demo" aria-pressed="false">Demo</button>
+      </div>
+      <button id="sound" class="primary" aria-pressed="false">Enable sound</button>
+      <label class="volume">Volume <input id="volume" type="range" min="0" max="100" value="35"></label>
+      <label>Soundscape <select id="style"><option value="ambient">Nordic ambient</option><option value="pulse">Rail pulse</option></select></label>
+    </section>
+    <section id="replay-panel" class="panel replay" hidden>
+      <form id="history-form">
+        <label>Departure date (Finland)<input id="date" type="date" required></label>
+        <label>Train number<input id="number" type="number" min="1" max="99999" step="1" placeholder="42" required></label>
+        <button type="submit" class="primary">Load journey</button>
+      </form>
+      <div class="playback" id="playback" hidden>
+        <button id="play" aria-pressed="false">Play</button>
+        <label>Speed <select id="rate"><option value="10">10×</option><option value="60" selected>60×</option><option value="240">240×</option></select></label>
+        <label class="scrub">Journey time <input id="seek" type="range" min="0" max="1000" value="0"></label>
+        <output id="replay-time">—</output>
+      </div>
+      <p class="subtle">Historical GPS samples only; no movement is invented between points. Gaps remain visible.</p>
+    </section>
+    <section class="metrics" aria-label="Rail statistics">
+      <article><span>GPS-reporting trains</span><strong id="count">—</strong><small>Recent samples, not all scheduled trains</small></article>
+      <article><span>Fresh &amp; moving</span><strong id="moving">—</strong><small>Speed ≥ 5 km/h</small></article>
+      <article><span>Mean moving speed</span><strong id="speed">—</strong><small>km/h · fresh moving trains</small></article>
+      <article><span>Sound tempo</span><strong id="tempo">—</strong><small>BPM · original generated notes</small></article>
+    </section>
+    <div class="workspace">
+      <section class="panel map-panel" aria-label="Finland train map">
+        <div class="section-head"><div><p class="eyebrow">01 / THE MOVEMENT</p><h2 id="map-title">Live rail activity</h2></div><div class="legend"><span><i class="moving"></i>Moving</span><span><i class="stopped"></i>Still</span><span><i class="stale"></i>Old</span></div></div>
+        <svg id="map" viewBox="0 0 640 760" role="group" aria-label="Map of Finland and GPS-reporting trains">
+          <defs><radialGradient id="sea"><stop stop-color="#203446"/><stop offset="1" stop-color="#101c29"/></radialGradient></defs>
+          <rect width="640" height="760" rx="20" fill="url(#sea)"/>
+          <g id="grid" aria-hidden="true"></g><g id="land" aria-hidden="true"></g><g id="stations" aria-hidden="true"></g><g id="route" aria-hidden="true"></g><g id="markers"></g>
+        </svg>
+        <p id="map-note" class="subtle">Positions update from GPS observations. Outlines and city labels are simplified; not a navigation map.</p>
+      </section>
+      <aside class="sidebar">
+        <section class="panel sound-panel">
+          <p class="eyebrow">02 / THE SOUND</p><h2>Listen to the railway</h2>
+          <div class="wave" id="wave" aria-hidden="true"></div>
+          <p id="sound-note">Sound is off. Enable sound to hear original notes generated from train speeds and locations.</p>
+          <dl class="mapping"><div><dt>Latitude</dt><dd>Pitch</dd></div><div><dt>Longitude</dt><dd>Stereo position</dd></div><div><dt>Speed</dt><dd>Rhythm &amp; envelope</dd></div><div><dt>Moving trains</dt><dd>Tempo &amp; density</dd></div></dl>
+        </section>
+        <section class="panel detail-panel" aria-live="polite">
+          <p class="eyebrow">03 / A CLOSER LOOK</p><h2 id="detail-title">Select a train</h2>
+          <p id="detail">Choose a marker or a train in the list to inspect its latest observation.</p>
+        </section>
+        <section class="panel list-panel">
+          <div class="section-head"><div><p class="eyebrow">04 / THE TRAINS</p><h2>Observations</h2></div></div>
+          <label for="search">Find train number</label><input id="search" type="search" placeholder="e.g. 42" autocomplete="off">
+          <label for="filter">Show</label><select id="filter"><option value="all">All observations</option><option value="moving">Fresh moving</option><option value="stopped">Fresh stationary</option><option value="stale">Old GPS</option></select>
+          <p id="list-count" class="subtle">Waiting for observations…</p>
+          <div id="trains" class="train-list" role="group" aria-label="Train list"></div>
+        </section>
+      </aside>
+    </div>
+    <section class="panel about">
+      <p class="eyebrow">ABOUT THIS EXPERIMENT</p><h2>A country that plays itself.</h2>
+      <p>RailSymphony transforms GPS observations into an original, browser-generated soundscape. It is an independent art and open-data experiment, inspired by live transport visualisation and data sonification. It is not a journey planner or a safety system. Some trains do not report GPS, and observations may arrive late.</p>
+      <p>Source: <a href="https://www.digitraffic.fi/en/railway-traffic/">Fintraffic / digitraffic.fi</a>, license <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: validated, filtered, projected and sonified GPS data. Map outline: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain). <a href="https://github.com/amirmojiry/RailSymphony-Finland">Source &amp; documentation</a>.</p>
+      <p class="subtle">No accounts, trackers, location permissions or audio uploads. The live feed is fetched directly from Fintraffic. Demo observations are explicitly synthetic.</p>
+    </section>
+  </main>
+  <footer>RailSymphony Finland · an independent open-data project</footer>
+</body>
+</html>
